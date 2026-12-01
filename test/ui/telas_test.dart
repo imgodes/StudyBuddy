@@ -1,0 +1,404 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:studybuddy/domain/domain.dart';
+import 'package:studybuddy/main.dart';
+import 'package:studybuddy/ui/estado/providers.dart';
+
+import 'apoio_ui.dart';
+
+void main() {
+  void telas(String nome, Future<void> Function(AppDeTeste app) corpo) =>
+      testWidgets(nome, (t) async {
+        final app = await AppDeTeste.abrir(t);
+        await corpo(app);
+        await app.fechar();
+      });
+
+  testWidgets('explica quando o banco não abre', (t) async {
+    await t.pumpWidget(
+      ProviderScope(
+        overrides: [
+          roadmapProvider.overrideWith(
+            (ref) => Stream.error(StateError('arquivo em uso')),
+          ),
+        ],
+        child: const StudyBuddyApp(),
+      ),
+    );
+    await t.pump();
+    expect(find.textContaining('Não foi possível abrir'), findsOneWidget);
+  });
+
+  group('Semana', () {
+    telas('mostra os dias, a capacidade e as sugestões', (app) async {
+      expect(find.text('Esta semana'), findsOneWidget);
+      expect(
+        find.textContaining('30 nov a 6 dez. Você escolheu 4 itens.'),
+        findsOneWidget,
+      );
+      expect(find.text('Seg 30'), findsOneWidget);
+      expect(find.text('Livre'), findsNWidgets(2));
+      expect(find.text('Descanso'), findsOneWidget);
+      expect(find.text('Veio da semana passada'), findsOneWidget);
+      expect(find.textContaining('4 de 5 itens sugeridos'), findsOneWidget);
+      expect(
+        find.textContaining('há 6 semanas. Seu progresso está salvo: 3 de 8'),
+        findsOneWidget,
+      );
+    });
+
+    telas('adicionar um disponível atualiza a capacidade', (app) async {
+      await app.clicar(find.text('Adicionar').first);
+      expect(find.textContaining('5 de 5 itens sugeridos'), findsOneWidget);
+      expect(find.text('Sem dia'), findsOneWidget);
+    });
+
+    telas('trazer de volta o que estava em pausa', (app) async {
+      await app.clicarEm('Trazer para esta semana');
+      expect(find.text('Retomar quando quiser'), findsNothing);
+      expect(
+        (await app.roadmap()).status((await app.item('Memória')).id),
+        Status.emAndamento,
+      );
+    });
+
+    telas('menu conclui o item e planeja outro dia', (app) async {
+      await app.clicar(
+        find.byTooltip('Opções de Smashing the Stack for Fun and Profit'),
+      );
+      await app.clicarEm('Marcar como concluído');
+      const titulo = 'Smashing the Stack for Fun and Profit';
+      expect((await app.item(titulo)).status, Status.concluido);
+      expect(find.text('Concluído'), findsOneWidget);
+
+      await app.clicar(find.byTooltip('Opções de Computer Systems'));
+      await app.clicarEm('Planejar para a semana');
+      await app.clicarEm('Sex 4');
+      expect((await app.item('Computer Systems')).diaSemana, DiaSemana.sexta);
+      expect(find.text('Veio da semana passada'), findsNothing);
+    });
+
+    telas('navega entre semanas e volta', (app) async {
+      await app.clicarEm('Próxima');
+      expect(find.text('Semana de 7 a 13 dez'), findsOneWidget);
+      expect(find.textContaining('0 de 5'), findsOneWidget);
+      await app.clicarEm('Voltar para esta semana');
+      await app.clicarEm('Semana anterior');
+      expect(find.text('Planejar semana'), findsNothing);
+      expect(find.text('Computer Systems'), findsOneWidget);
+    });
+
+    telas('planejar semana lista o disponível e o que está em pausa', (
+      app,
+    ) async {
+      await app.clicarEm('Planejar semana');
+      expect(find.text('Em pausa'), findsOneWidget);
+      await app.clicar(
+        find
+            .descendant(
+              of: find.byType(AlertDialog),
+              matching: find.text('Adicionar'),
+            )
+            .first,
+      );
+      expect(find.text('5 de 5 itens sugeridos.'), findsOneWidget);
+      await app.clicarEm('Pronto');
+      expect(find.byType(AlertDialog), findsNothing);
+    });
+  });
+
+  group('Roadmap', () {
+    telas('mostra as trilhas com todas as fontes e estados em texto', (
+      app,
+    ) async {
+      await app.clicarEm('Roadmap');
+      for (final texto in [
+        'Em andamento, 4 de 9',
+        'Aguarda Ponteiros em C',
+        'Aguarda Assembly x86',
+        'Em pausa há 6 semanas',
+        'Aguarda Memória',
+        'Em andamento, 2 de 5',
+        'Aguarda Active Directory',
+        'Mini shell em C',
+        'Computer Systems',
+      ]) {
+        expect(find.text(texto), findsWidgets, reason: texto);
+      }
+    });
+
+    telas('selecionar, planejar e abrir', (app) async {
+      await app.clicarEm('Roadmap');
+      await app.clicarEm('Memória');
+      expect(
+        find.textContaining('Requisito de Análise de memória.'),
+        findsOneWidget,
+      );
+      await app.clicarEm('Planejar para esta semana');
+      await app.clicarEm('Ter 1');
+      expect((await app.item('Memória')).diaSemana, DiaSemana.terca);
+      expect(find.text('Já está nesta semana'), findsOneWidget);
+      await app.clicarEm('Abrir');
+      expect(find.text('Objetivos › Forense'), findsOneWidget);
+    });
+
+    telas('novo campo entra como trilha nova', (app) async {
+      await app.clicarEm('Roadmap');
+      await app.clicarEm('+ Novo campo de estudo');
+      await app.t.enterText(find.byType(TextField), 'Cloud');
+      await app.t.pump();
+      await app.clicarEm('Adicionar');
+      expect(find.text('Cloud, 0%'), findsOneWidget);
+    });
+  });
+
+  group('Objetivo', () {
+    Future<void> abrirLowlevel(AppDeTeste app) async {
+      await app.clicarEm('Objetivos');
+      await app.clicarEm('Lowlevel');
+    }
+
+    telas('marcar microtask conta no módulo', (app) async {
+      await abrirLowlevel(app);
+      expect(find.text('1 de 4 microtasks'), findsOneWidget);
+      await app.clicarEm('Aula 22: aritmética de ponteiros');
+      expect(find.text('2 de 4 microtasks'), findsOneWidget);
+    });
+
+    telas('concluídos ficam recolhidos até pedir', (app) async {
+      await abrirLowlevel(app);
+      expect(find.text('Módulo 2: arrays'), findsNothing);
+      await app.clicarEm('4 módulos concluídos. Mostrar');
+      expect(find.text('Módulo 2: arrays'), findsOneWidget);
+    });
+
+    telas('adiciona fonte, módulo e microtask', (app) async {
+      Future<void> preencher(String texto) async {
+        await app.t.enterText(find.byType(TextField), texto);
+        await app.t.pump();
+        await app.clicarEm('Adicionar');
+      }
+
+      await app.clicarEm('Objetivos');
+      await app.clicarEm('Pentest');
+      await app.clicarEm('Livro');
+      await preencher('The Hacker Playbook');
+      final fonte = await app.item('The Hacker Playbook');
+      expect(fonte.tipoFonte, TipoFonte.livro);
+
+      await app.clicarEm('Adicionar capítulo');
+      await preencher('Capítulo 1');
+      await app.clicar(find.byTooltip('Adicionar microtask em Capítulo 1'));
+      await preencher('Ler');
+      final r = await app.roadmap();
+      expect(r.ancestrais((await app.item('Ler')).id).map((i) => i.titulo), [
+        'Pentest',
+        'The Hacker Playbook',
+        'Capítulo 1',
+      ]);
+    });
+
+    telas('recusa escrita em texto quando o requisito faria um ciclo', (
+      app,
+    ) async {
+      await abrirLowlevel(app);
+      expect(find.text('Requisitos de Ponteiros em C'), findsOneWidget);
+      await app.clicarEm('Adicionar requisito');
+      await app.clicar(find.widgetWithText(ListTile, 'Engenharia reversa'));
+      expect(find.textContaining('esperarem uns pelos outros'), findsOneWidget);
+      expect((await app.roadmap()).arestas, hasLength(9));
+    });
+
+    telas('cria e desfaz um relacionado', (app) async {
+      await abrirLowlevel(app);
+      await app.clicarEm('Adicionar relacionado');
+      await app.clicar(find.widgetWithText(ListTile, 'Computer Systems'));
+      expect((await app.roadmap()).arestas, hasLength(10));
+      await app.clicar(find.byTooltip('Desfazer ligação com Computer Systems'));
+      expect((await app.roadmap()).arestas, hasLength(9));
+    });
+
+    telas('progresso manual só onde não há filhos', (app) async {
+      await abrirLowlevel(app);
+      await app.clicar(find.byTooltip('Opções de Ponteiros em C'));
+      expect(find.text('Informar progresso'), findsNothing);
+      expect(find.text('Marcar como em pausa'), findsOneWidget);
+      await app.t.tapAt(Offset.zero);
+      await app.assentar();
+
+      await app.clicar(find.byTooltip('Opções de Computer Systems'));
+      await app.clicarEm('Informar progresso');
+      await app.t.tap(find.byType(Slider));
+      await app.t.pump();
+      await app.clicarEm('Salvar');
+      expect((await app.item('Computer Systems')).progressoManual, 0.5);
+    });
+  });
+
+  group('Editar e excluir', () {
+    Future<void> salvar(AppDeTeste app, String titulo) async {
+      await app.t.enterText(find.byType(TextField).first, titulo);
+      await app.t.pump();
+      await app.clicarEm('Salvar');
+    }
+
+    Future<void> menu(AppDeTeste app, String titulo, String opcao) async {
+      await app.clicar(find.byTooltip('Editar ou excluir $titulo').first);
+      await app.clicarEm(opcao);
+    }
+
+    telas('campo: criar, editar e excluir pelo roadmap', (app) async {
+      await app.clicarEm('Roadmap');
+      await menu(app, 'Forense', 'Editar');
+      await salvar(app, 'Forense digital');
+      expect(find.text('Forense digital, 19%'), findsOneWidget);
+
+      await menu(app, 'Forense digital', 'Excluir');
+      expect(
+        find.text(
+          'Isto também apaga 2 fontes, 8 módulos e 3 ligações. '
+          'Não dá para desfazer.',
+        ),
+        findsOneWidget,
+      );
+      await app.clicarEm('Cancelar');
+      expect((await app.roadmap()).objetivos, hasLength(3));
+
+      await menu(app, 'Forense digital', 'Excluir');
+      await app.clicarEm('Excluir');
+      final r = await app.roadmap();
+      expect(r.objetivos.map((o) => o.titulo), ['Lowlevel', 'Pentest']);
+      expect(r.arestas, hasLength(6));
+      expect(find.textContaining('Forense'), findsNothing);
+    });
+
+    telas('excluir tudo deixa o roadmap vazio e utilizável', (app) async {
+      await app.clicarEm('Roadmap');
+      for (final titulo in ['Lowlevel', 'Forense', 'Pentest']) {
+        await menu(app, titulo, 'Excluir');
+        await app.clicarEm('Excluir');
+      }
+      expect(find.textContaining('Nenhum campo ainda'), findsOneWidget);
+      await app.clicarEm('Semana');
+      expect(find.textContaining('0 de 5'), findsOneWidget);
+      await app.clicarEm('Objetivos');
+      expect(app.t.takeException(), isNull);
+    });
+
+    telas('criar objetivo abre a tela dele', (app) async {
+      await app.clicarEm('Objetivos');
+      await app.clicarEm('+ Novo objetivo');
+      await app.t.enterText(find.byType(TextField), 'Cloud');
+      await app.t.pump();
+      await app.clicarEm('Adicionar');
+      expect(find.text('Objetivos › Cloud'), findsOneWidget);
+    });
+
+    telas('excluir o objetivo aberto volta para a lista', (app) async {
+      await app.clicarEm('Objetivos');
+      await app.clicarEm('Pentest');
+      await menu(app, 'Pentest', 'Excluir');
+      await app.clicarEm('Excluir');
+      expect(
+        find.text('O que você quer alcançar, no seu ritmo.'),
+        findsOneWidget,
+      );
+      expect(find.text('Pentest'), findsNothing);
+    });
+
+    telas('fonte: criar pela trilha, editar tudo e excluir', (app) async {
+      await app.clicarEm('Roadmap');
+      await menu(app, 'Forense', 'Adicionar fonte');
+      await app.clicar(find.text('Livro').last);
+      await app.t.enterText(find.byType(TextField), 'Art of Memory Forensics');
+      await app.t.pump();
+      await app.clicarEm('Adicionar');
+      final id = (await app.item('Art of Memory Forensics')).id;
+
+      await app.clicar(find.byTooltip('Opções de Art of Memory Forensics'));
+      await app.clicarEm('Editar');
+      await app.clicar(find.text('Projeto').last);
+      await app.t.enterText(find.byType(TextField).at(1), ' uma nota ');
+      await app.t.enterText(
+        find.byType(TextField).at(2),
+        'https://a.example\n\n https://b.example ',
+      );
+      await salvar(app, 'Lab de memória');
+      final editada = (await app.roadmap()).item(id);
+      expect(editada.titulo, 'Lab de memória');
+      expect(editada.tipoFonte, TipoFonte.projeto);
+      expect(editada.nota, 'uma nota');
+      expect(editada.links, ['https://a.example', 'https://b.example']);
+
+      await app.clicarEm('Abrir');
+      expect(find.textContaining('uma nota'), findsOneWidget);
+      await app.clicar(find.byTooltip('Opções de Lab de memória'));
+      await app.clicarEm('Excluir');
+      await app.clicarEm('Excluir');
+      expect((await app.roadmap()).contem(id), isFalse);
+    });
+
+    telas('módulo e microtask', (app) async {
+      await app.clicarEm('Objetivos');
+      await app.clicarEm('Lowlevel');
+      await app.clicar(find.byTooltip('Opções de Módulo 5: ponteiros'));
+      await app.clicarEm('Editar');
+      await salvar(app, 'Módulo 5: ponteiros a fundo');
+      await menu(app, 'Escrever um resumo', 'Editar');
+      await salvar(app, 'Publicar o resumo');
+      await menu(app, 'Exercícios do módulo', 'Excluir');
+      expect(find.text('Não dá para desfazer.'), findsOneWidget);
+      await app.clicarEm('Excluir');
+      expect(find.text('1 de 3 microtasks'), findsOneWidget);
+      expect(find.text('Publicar o resumo'), findsOneWidget);
+
+      await app.clicar(find.byTooltip('Opções de Módulo 5: ponteiros a fundo'));
+      await app.clicarEm('Excluir');
+      await app.clicarEm('Excluir');
+      expect(find.text('4 de 8 módulos, 50%.'), findsOneWidget);
+    });
+
+    telas('excluir da semana abre vaga', (app) async {
+      await app.clicar(find.byTooltip('Opções de Computer Systems'));
+      await app.clicarEm('Excluir');
+      await app.clicarEm('Excluir');
+      expect(find.textContaining('3 de 5 itens sugeridos'), findsOneWidget);
+    });
+
+    telas('ligações podem ser feitas e desfeitas pelo roadmap', (app) async {
+      await app.clicarEm('Roadmap');
+      await app.clicarEm('Mini shell em C');
+      await app.clicarEm('Ligações');
+      await app.clicarEm('Adicionar requisito');
+      await app.clicar(find.widgetWithText(ListTile, 'C: fundamentos'));
+      expect((await app.roadmap()).arestas, hasLength(10));
+      await app.clicar(find.byTooltip('Desfazer ligação com C: fundamentos'));
+      expect((await app.roadmap()).arestas, hasLength(9));
+    });
+
+    telas('título vazio não pode ser salvo', (app) async {
+      await app.clicarEm('Objetivos');
+      await menu(app, 'Forense', 'Editar');
+      await app.t.enterText(find.byType(TextField), '   ');
+      await app.t.pump();
+      final botao = app.t.widget<FilledButton>(
+        find.widgetWithText(FilledButton, 'Salvar'),
+      );
+      expect(botao.onPressed, isNull);
+      await app.clicarEm('Cancelar');
+    });
+  });
+
+  testWidgets('cabe na janela mínima de 800 x 600', (t) async {
+    final app = await AppDeTeste.abrir(t, tamanho: const Size(800, 600));
+    for (final tela in ['Roadmap', 'Objetivos', 'Retomar', 'Semana']) {
+      await app.clicar(find.widgetWithText(TextButton, tela));
+      expect(t.takeException(), isNull, reason: tela);
+    }
+    await app.clicar(find.widgetWithText(TextButton, 'Objetivos'));
+    await app.clicarEm('Lowlevel');
+    expect(t.takeException(), isNull);
+    await app.fechar();
+  });
+}

@@ -1,0 +1,157 @@
+import 'dart:math';
+
+import 'package:drift/drift.dart';
+
+import '../domain/domain.dart';
+import 'banco.dart';
+
+/// Lê e grava o roadmap. Toda escrita passa pelas regras do domínio.
+class RoadmapRepositorio {
+  RoadmapRepositorio(this._banco);
+
+  final Banco _banco;
+
+  /// Emite o roadmap atual e outro a cada mudança gravada.
+  Stream<Roadmap> observar() => _banco
+      .customSelect('SELECT 1', readsFrom: {_banco.itens, _banco.arestas})
+      .watch()
+      .asyncMap((_) => carregar());
+
+  Future<Roadmap> carregar() => _banco.transaction(() async {
+    final itens = await _banco.select(_banco.itens).get();
+    final arestas = await _banco.select(_banco.arestas).get();
+    return Roadmap(
+      itens: itens.map(_paraItem),
+      arestas: arestas.map((a) => Aresta(a.origem, a.destino, a.tipo)),
+    );
+  });
+
+  /// Cria no fim da lista de irmãos.
+  Future<Item> criarItem({
+    required Nivel nivel,
+    required String titulo,
+    int? paiId,
+    TipoFonte? tipoFonte,
+  }) => _banco.transaction(() async {
+    // Montar o item já valida nível, tipo e título. O id real vem do banco.
+    final rascunho = Item(
+      id: 0,
+      nivel: nivel,
+      titulo: titulo,
+      paiId: paiId,
+      tipoFonte: tipoFonte,
+    );
+    final roadmap = await carregar();
+    if (paiId != null && roadmap.item(paiId).nivel != nivel.nivelDoPai) {
+      throw ArgumentError('Pai inválido para "$titulo".');
+    }
+    final irmaos = paiId == null ? roadmap.objetivos : roadmap.filhos(paiId);
+    final ordem = irmaos.fold(-1, (maior, i) => max(maior, i.ordem)) + 1;
+    final linha = await _banco
+        .into(_banco.itens)
+        .insertReturning(
+          ItensCompanion.insert(
+            paiId: Value(paiId),
+            nivel: nivel,
+            tipoFonte: Value(tipoFonte),
+            titulo: titulo.trim(),
+            status: rascunho.status,
+            links: rascunho.links,
+            ordem: Value(ordem),
+          ),
+        );
+    return _paraItem(linha);
+  });
+
+  /// Aplica [mudanca] ao item gravado. A posição na hierarquia não muda aqui.
+  Future<Item> atualizarItem(int id, Item Function(Item atual) mudanca) =>
+      _banco.transaction(() async {
+        final consulta = _banco.select(_banco.itens)
+          ..where((i) => i.id.equals(id));
+        final linha = await consulta.getSingleOrNull();
+        if (linha == null) {
+          throw ArgumentError.value(id, 'id', 'item inexistente');
+        }
+        final atual = _paraItem(linha);
+        final novo = mudanca(atual);
+        if (novo.id != atual.id ||
+            novo.paiId != atual.paiId ||
+            novo.nivel != atual.nivel) {
+          throw ArgumentError('A mudança não pode trocar id, pai ou nível.');
+        }
+        await (_banco.update(
+          _banco.itens,
+        )..where((i) => i.id.equals(id))).write(
+          ItensCompanion(
+            tipoFonte: Value(novo.tipoFonte),
+            titulo: Value(novo.titulo),
+            status: Value(novo.status),
+            progressoManual: Value(novo.progressoManual),
+            anoPlanejado: Value(novo.semanaPlanejada?.ano),
+            semanaPlanejada: Value(novo.semanaPlanejada?.semana),
+            diaSemana: Value(novo.diaSemana),
+            nota: Value(novo.nota),
+            links: Value(novo.links),
+            ultimaAtividade: Value(novo.ultimaAtividade),
+            concluidoEm: Value(novo.concluidoEm),
+            ordem: Value(novo.ordem),
+          ),
+        );
+        return novo;
+      });
+
+  /// Exclui o item, os descendentes e as ligações de todos eles.
+  Future<void> excluirItem(int id) =>
+      (_banco.delete(_banco.itens)..where((i) => i.id.equals(id))).go();
+
+  /// Grava a ligação, ou devolve o motivo da recusa sem gravar nada.
+  Future<ErroAresta?> criarAresta(Aresta aresta) =>
+      _banco.transaction(() async {
+        final erro = (await carregar()).validarNovaAresta(aresta);
+        if (erro != null) return erro;
+        await _banco
+            .into(_banco.arestas)
+            .insert(
+              ArestasCompanion.insert(
+                origem: aresta.origem,
+                destino: aresta.destino,
+                tipo: aresta.tipo,
+              ),
+            );
+        return null;
+      });
+
+  Future<void> removerAresta(Aresta aresta) {
+    Expression<bool> par($ArestasTable t, int origem, int destino) =>
+        t.origem.equals(origem) & t.destino.equals(destino);
+    return (_banco.delete(_banco.arestas)..where((t) {
+          final direto = par(t, aresta.origem, aresta.destino);
+          // Relacionado não tem ordem: vale nos dois sentidos.
+          return t.tipo.equalsValue(aresta.tipo) &
+              (aresta.tipo == TipoAresta.relacionado
+                  ? direto | par(t, aresta.destino, aresta.origem)
+                  : direto);
+        }))
+        .go();
+  }
+
+  Item _paraItem(LinhaItem linha) => Item(
+    id: linha.id,
+    paiId: linha.paiId,
+    nivel: linha.nivel,
+    tipoFonte: linha.tipoFonte,
+    titulo: linha.titulo,
+    status: linha.status,
+    progressoManual: linha.progressoManual,
+    semanaPlanejada: switch ((linha.anoPlanejado, linha.semanaPlanejada)) {
+      (final ano?, final semana?) => SemanaIso(ano, semana),
+      _ => null,
+    },
+    diaSemana: linha.diaSemana,
+    nota: linha.nota,
+    links: linha.links,
+    ultimaAtividade: linha.ultimaAtividade,
+    concluidoEm: linha.concluidoEm,
+    ordem: linha.ordem,
+  );
+}
