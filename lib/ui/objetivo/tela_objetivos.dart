@@ -6,6 +6,7 @@ import '../componentes.dart';
 import '../dialogo_item.dart';
 import '../estado/navegacao.dart';
 import '../estado/providers.dart';
+import '../importar_markdown.dart';
 import '../tema.dart';
 import '../textos.dart';
 
@@ -74,7 +75,20 @@ class TelaObjetivos extends ConsumerWidget {
             ),
           ),
         ),
-      BotaoTracejado('+ Novo objetivo', aoClicar: () => _novo(context, ref)),
+      Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          BotaoTracejado(
+            '+ Novo objetivo',
+            aoClicar: () => _novo(context, ref),
+          ),
+          OutlinedButton(
+            onPressed: () => importarMarkdown(context),
+            child: const Text('Importar Markdown'),
+          ),
+        ],
+      ),
     ],
   );
 }

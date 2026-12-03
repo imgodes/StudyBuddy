@@ -66,6 +66,9 @@ class Acoes {
 
   Future<void> excluir(int id) => _repo.excluirItem(id);
 
+  Future<void> importar(PlanoDeImportacao plano) =>
+      _repo.importar(plano, _agora());
+
   Future<ErroAresta?> ligar(Aresta aresta) => _repo.criarAresta(aresta);
 
   Future<void> desligar(Aresta aresta) => _repo.removerAresta(aresta);

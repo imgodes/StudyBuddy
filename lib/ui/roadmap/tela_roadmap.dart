@@ -7,6 +7,7 @@ import '../dialogo_item.dart';
 import '../dialogos.dart';
 import '../estado/navegacao.dart';
 import '../estado/providers.dart';
+import '../importar_markdown.dart';
 import '../objetivo/painel_requisitos.dart';
 import '../tema.dart';
 import '../textos.dart';
@@ -74,7 +75,21 @@ class _TelaRoadmapState extends ConsumerState<TelaRoadmap> {
                       'entra aqui sem bagunçar o resto.',
                 ),
               ),
-              BotaoTracejado('+ Novo campo de estudo', aoClicar: _novoCampo),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                alignment: WrapAlignment.end,
+                children: [
+                  OutlinedButton(
+                    onPressed: () => importarMarkdown(context),
+                    child: const Text('Importar Markdown'),
+                  ),
+                  BotaoTracejado(
+                    '+ Novo campo de estudo',
+                    aoClicar: _novoCampo,
+                  ),
+                ],
+              ),
             ],
           ),
           Expanded(

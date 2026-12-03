@@ -63,6 +63,30 @@ class RoadmapRepositorio {
     return _paraItem(linha);
   });
 
+  /// Cria os itens do plano. Ou entra tudo, ou nada.
+  Future<void> importar(PlanoDeImportacao plano, DateTime agora) =>
+      _banco.transaction(() async {
+        final criados = <int>[];
+        for (final passo in plano.passos) {
+          final item = await criarItem(
+            nivel: passo.nivel,
+            titulo: passo.titulo,
+            tipoFonte: passo.tipo,
+            paiId: switch (passo.paiNovo) {
+              final indice? => criados[indice],
+              null => passo.paiExistente,
+            },
+          );
+          if (passo.concluido) {
+            await atualizarItem(
+              item.id,
+              (i) => i.comStatus(Status.concluido, agora),
+            );
+          }
+          criados.add(item.id);
+        }
+      });
+
   /// Aplica [mudanca] ao item gravado. A posição na hierarquia não muda aqui.
   Future<Item> atualizarItem(int id, Item Function(Item atual) mudanca) =>
       _banco.transaction(() async {

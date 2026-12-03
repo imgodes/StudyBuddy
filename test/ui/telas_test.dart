@@ -390,6 +390,54 @@ void main() {
     });
   });
 
+  group('Importar Markdown', () {
+    const md =
+        '# Certificação DCPT\n'
+        '- Pentest Profissional DESEC [curso]\n'
+        '\t- Web SQLi\n'
+        '\t\t- Exploit SQLi teoria\n'
+        '- Livro de redes [livrinho]\n';
+
+    telas('mostra a prévia, avisa e importa', (app) async {
+      await app.clicarEm('Roadmap');
+      await app.clicarEm('Importar Markdown');
+      final importar = find.widgetWithText(FilledButton, 'Importar');
+      expect(app.t.widget<FilledButton>(importar).onPressed, isNull);
+
+      await app.t.enterText(find.byType(TextField), md);
+      await app.t.pump();
+      expect(
+        find.text(
+          'Vai criar: 1 objetivo, 2 fontes, 1 módulo e 1 microtask.'
+              .replaceFirst(' e ', ', '),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('Linha 5: Tipo "livrinho" desconhecido'),
+        findsOneWidget,
+      );
+      await app.clicar(importar);
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.text('Certificação DCPT, 0%'), findsOneWidget);
+      expect((await app.item('Exploit SQLi teoria')).nivel, Nivel.microtask);
+    });
+
+    telas('pelo objetivos, e o repetido não é importado de novo', (app) async {
+      await app.clicarEm('Objetivos');
+      await app.clicarEm('Importar Markdown');
+      await app.t.enterText(
+        find.byType(TextField),
+        '# Lowlevel\n- Ponteiros em C\n',
+      );
+      await app.t.pump();
+      expect(find.text('Nada novo para importar.'), findsOneWidget);
+      final importar = find.widgetWithText(FilledButton, 'Importar');
+      expect(app.t.widget<FilledButton>(importar).onPressed, isNull);
+      await app.clicarEm('Cancelar');
+    });
+  });
+
   testWidgets('cabe na janela mínima de 800 x 600', (t) async {
     final app = await AppDeTeste.abrir(t, tamanho: const Size(800, 600));
     for (final tela in ['Roadmap', 'Objetivos', 'Retomar', 'Semana']) {
@@ -399,6 +447,11 @@ void main() {
     await app.clicar(find.widgetWithText(TextButton, 'Objetivos'));
     await app.clicarEm('Lowlevel');
     expect(t.takeException(), isNull);
+    await app.clicar(find.widgetWithText(TextButton, 'Roadmap'));
+    await app.clicarEm('Importar Markdown');
+    await t.enterText(find.byType(TextField), 'x\n' * 30);
+    await t.pump();
+    expect(t.takeException(), isNull, reason: 'importar');
     await app.fechar();
   });
 }
