@@ -12,7 +12,7 @@ cp -R "$bundle/." "$raiz/opt/studybuddy/"
 ln -s /opt/studybuddy/studybuddy "$raiz/usr/bin/studybuddy"
 aqui=$(dirname "$0")
 cp "$aqui/studybuddy.desktop" "$raiz/usr/share/applications/xyz.gdsh.studybuddy.desktop"
-cp "$aqui/../macos/Runner/Assets.xcassets/AppIcon.appiconset/app_icon_256.png" \
+cp "$aqui/icone-256.png" \
   "$raiz/usr/share/icons/hicolor/256x256/apps/xyz.gdsh.studybuddy.png"
 
 cat > "$raiz/DEBIAN/control" <<CONTROLE
