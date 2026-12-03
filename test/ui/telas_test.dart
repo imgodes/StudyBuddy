@@ -1,9 +1,14 @@
+import 'dart:io';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:studybuddy/atualizacao/atualizador.dart';
+import 'package:studybuddy/atualizacao/versao.dart';
 import 'package:studybuddy/domain/domain.dart';
 import 'package:studybuddy/main.dart';
+import 'package:studybuddy/ui/estado/atualizacao.dart';
 import 'package:studybuddy/ui/estado/providers.dart';
 
 import 'apoio_ui.dart';
@@ -509,6 +514,62 @@ void main() {
     });
   });
 
+  group('Atualização', () {
+    const nova = Lancamento(
+      versao: Versao(0, 2, 0),
+      pagina: 'https://github.com/imgodes/StudyBuddy/releases/tag/v0.2.0',
+      arquivos: {},
+    );
+
+    Future<AppDeTeste> abrir(
+      WidgetTester t,
+      _AtualizadorFalso falso, {
+      void Function()? sair,
+    }) => AppDeTeste.abrir(
+      t,
+      extras: [
+        versaoDoAppProvider.overrideWithValue(const Versao(0, 1, 0)),
+        atualizadorProvider.overrideWithValue(falso),
+        sairProvider.overrideWithValue(sair ?? () {}),
+      ],
+    );
+
+    testWidgets('sem versão, não procura nada', (t) async {
+      final app = await AppDeTeste.abrir(t);
+      expect(find.text('Versão de desenvolvimento'), findsOneWidget);
+      expect(find.text('Verificar atualizações'), findsNothing);
+      await app.fechar();
+    });
+
+    testWidgets('ao abrir, avisa da versão nova e instala', (t) async {
+      final falso = _AtualizadorFalso(nova);
+      var saiu = false;
+      final app = await abrir(t, falso, sair: () => saiu = true);
+      expect(find.text('Versão 0.1.0'), findsOneWidget);
+      expect(find.text('Versão 0.2.0 disponível'), findsOneWidget);
+      // Instalando mostra uma barra animada até o app fechar: sem settle.
+      await app.t.tap(find.text('Atualizar'));
+      await app.t.pump();
+      await app.t.pump();
+      expect(find.text('Baixando a versão 0.2.0…'), findsOneWidget);
+      expect(falso.instalados, [nova]);
+      expect(saiu, isTrue);
+      await app.fechar();
+    });
+
+    testWidgets('em dia, e falha de rede só aparece se pedida', (t) async {
+      final falso = _AtualizadorFalso(null, falhar: true);
+      final app = await abrir(t, falso);
+      expect(find.textContaining('Não foi possível'), findsNothing);
+      await app.clicarEm('Verificar atualizações');
+      expect(find.text('Não foi possível verificar agora.'), findsOneWidget);
+      falso.falhar = false;
+      await app.clicarEm('Tentar de novo');
+      expect(find.text('Você está na versão mais recente.'), findsOneWidget);
+      await app.fechar();
+    });
+  });
+
   testWidgets('cabe na janela mínima de 800 x 600', (t) async {
     final app = await AppDeTeste.abrir(t, tamanho: const Size(800, 600));
     for (final tela in ['Roadmap', 'Objetivos', 'Retomar', 'Semana']) {
@@ -530,4 +591,24 @@ void main() {
     expect(t.takeException(), isNull, reason: 'exportar');
     await app.fechar();
   });
+}
+
+class _AtualizadorFalso extends Atualizador {
+  _AtualizadorFalso(this.ultimo, {this.falhar = false});
+
+  final Lancamento? ultimo;
+  bool falhar;
+  final instalados = <Lancamento>[];
+
+  @override
+  Future<Lancamento?> buscarUltimo() async {
+    if (falhar) throw const SocketException('sem rede');
+    return ultimo;
+  }
+
+  @override
+  Future<FimDaInstalacao> instalar(Lancamento lancamento) async {
+    instalados.add(lancamento);
+    return FimDaInstalacao.reiniciar;
+  }
 }

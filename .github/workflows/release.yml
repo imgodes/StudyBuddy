@@ -1,0 +1,237 @@
+name: Release
+
+# Publicar uma versão: aba Actions → Release → Run workflow, ou
+#   gh workflow run release.yml -f incremento=correcao
+# O workflow testa, aumenta a versão, cria a tag, gera os instaladores dos três
+# sistemas e publica o Release.
+on:
+  workflow_dispatch:
+    inputs:
+      incremento:
+        description: "Parte da versão a aumentar (X.Y.Z): maior = X, menor = Y, correcao = Z"
+        type: choice
+        options: [correcao, menor, maior]
+        default: correcao
+
+permissions:
+  contents: read
+
+concurrency: release
+
+env:
+  FLUTTER_VERSION: 3.50.1
+
+jobs:
+  versao:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    outputs:
+      versao: ${{ steps.calcular.outputs.versao }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Instalar Flutter
+        run: |
+          git clone --quiet --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter analyze
+      - run: flutter test -r failures-only
+      - name: Calcular a próxima versão
+        id: calcular
+        env:
+          INCREMENTO: ${{ inputs.incremento }}
+        run: |
+          ultima=$(git tag --list 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | head -n 1)
+          ultima=${ultima#v}
+          IFS=. read -r x y z <<< "${ultima:-0.0.0}"
+          case "$INCREMENTO" in
+            maior) x=$((x + 1)); y=0; z=0 ;;
+            menor) y=$((y + 1)); z=0 ;;
+            *) z=$((z + 1)) ;;
+          esac
+          echo "versao=$x.$y.$z" >> "$GITHUB_OUTPUT"
+          echo "Versão $x.$y.$z (anterior: ${ultima:-nenhuma})"
+      - name: Gravar a versão, commitar e criar a tag
+        env:
+          VERSAO: ${{ steps.calcular.outputs.versao }}
+        run: |
+          sed -i "s/^version: .*/version: $VERSAO+$GITHUB_RUN_NUMBER/" pubspec.yaml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "Versão $VERSAO"
+          git tag "v$VERSAO"
+          git push origin HEAD:main "v$VERSAO"
+
+  macos:
+    needs: versao
+    runs-on: macos-latest
+    timeout-minutes: 45
+    env:
+      VERSAO: ${{ needs.versao.outputs.versao }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: v${{ needs.versao.outputs.versao }}
+      - name: Instalar Flutter
+        run: |
+          git clone --quiet --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter build macos --release --dart-define=VERSAO_DO_APP=$VERSAO
+      - name: Conferir assinatura, e que abre e cria o banco
+        run: |
+          app=build/macos/Build/Products/Release/StudyBuddy.app
+          codesign --verify --deep --strict "$app"
+          lipo -archs "$app/Contents/MacOS/StudyBuddy"
+          export HOME="$RUNNER_TEMP/casa"
+          mkdir -p "$HOME"
+          "$app/Contents/MacOS/StudyBuddy" & pid=$!
+          sleep 20
+          kill -0 "$pid"
+          kill "$pid"
+          test -s "$HOME/Library/Application Support/StudyBuddy/studybuddy.sqlite"
+      - name: Empacotar (zip para atualizar, dmg para instalar)
+        run: |
+          cd build/macos/Build/Products/Release
+          ditto -c -k --norsrc --noextattr --keepParent StudyBuddy.app "$GITHUB_WORKSPACE/StudyBuddy-macos.zip"
+          mkdir dmg
+          ditto StudyBuddy.app dmg/StudyBuddy.app
+          ln -s /Applications dmg/Aplicativos
+          hdiutil create -volname StudyBuddy -srcfolder dmg -ov -format UDZO "$GITHUB_WORKSPACE/StudyBuddy-macos.dmg"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos
+          path: |
+            StudyBuddy-macos.zip
+            StudyBuddy-macos.dmg
+          if-no-files-found: error
+
+  linux:
+    needs: versao
+    # Versão mais antiga, para rodar em mais distribuições.
+    runs-on: ubuntu-22.04
+    timeout-minutes: 40
+    env:
+      VERSAO: ${{ needs.versao.outputs.versao }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: v${{ needs.versao.outputs.versao }}
+      - name: Instalar dependências
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev xvfb
+      - name: Instalar Flutter
+        run: |
+          git clone --quiet --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter build linux --release --dart-define=VERSAO_DO_APP=$VERSAO
+      - name: Empacotar (.deb e .tar.gz)
+        run: |
+          instaladores/linux-deb.sh "$VERSAO" build/linux/x64/release/bundle StudyBuddy-linux-x64.deb
+          cp -R build/linux/x64/release/bundle StudyBuddy
+          tar --owner=0 --group=0 --numeric-owner -czf StudyBuddy-linux-x64.tar.gz StudyBuddy
+      - name: Instalar o .deb, conferir que abre e cria o banco
+        run: |
+          sudo apt-get install -y ./StudyBuddy-linux-x64.deb
+          export XDG_DATA_HOME="$RUNNER_TEMP/dados"
+          timeout 20 xvfb-run -a studybuddy || test $? -eq 124
+          test -s "$XDG_DATA_HOME/studybuddy/studybuddy.sqlite"
+          test -f /usr/share/applications/xyz.gdsh.studybuddy.desktop
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: |
+            StudyBuddy-linux-x64.deb
+            StudyBuddy-linux-x64.tar.gz
+          if-no-files-found: error
+
+  windows:
+    needs: versao
+    runs-on: windows-latest
+    timeout-minutes: 60
+    env:
+      VERSAO: ${{ needs.versao.outputs.versao }}
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: v${{ needs.versao.outputs.versao }}
+      - name: Instalar Flutter
+        run: |
+          git clone --quiet --depth 1 --branch $env:FLUTTER_VERSION https://github.com/flutter/flutter.git "$env:RUNNER_TEMP\flutter"
+          "$env:RUNNER_TEMP\flutter\bin" >> $env:GITHUB_PATH
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter build windows --release --dart-define=VERSAO_DO_APP=$env:VERSAO
+      - name: Incluir o runtime do Visual C++
+        run: |
+          foreach ($dll in 'msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll') {
+            Copy-Item "$env:WINDIR\System32\$dll" build\windows\x64\runner\Release
+          }
+      - name: Gerar o instalador
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) {
+            choco install innosetup --yes --no-progress
+          }
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" `
+            "/DVersao=$env:VERSAO" `
+            "/DOrigem=$env:GITHUB_WORKSPACE\build\windows\x64\runner\Release" `
+            "/DSaida=$env:GITHUB_WORKSPACE" `
+            instaladores\windows.iss
+          if ($LASTEXITCODE -ne 0) { throw 'ISCC falhou' }
+      - name: Instalar, conferir que abre e cria o banco, e desinstalar
+        run: |
+          # WaitForExit, e não -Wait: o -Wait também esperaria o app que o
+          # instalador abre no fim, que não fecha sozinho.
+          $setup = Start-Process .\StudyBuddy-windows-x64-setup.exe -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -PassThru
+          $setup.WaitForExit()
+          if ($setup.ExitCode -ne 0) { throw "Instalador saiu com $($setup.ExitCode)" }
+          $pasta = "$env:LOCALAPPDATA\Programs\StudyBuddy"
+          if (-not (Test-Path "$pasta\studybuddy.exe")) { throw 'Não instalou' }
+          Start-Sleep 20
+          $app = Get-Process studybuddy -ErrorAction SilentlyContinue
+          if (-not $app) { throw 'O app não abriu depois da instalação' }
+          Stop-Process -Name studybuddy
+          if (-not (Test-Path "$env:APPDATA\StudyBuddy\studybuddy.sqlite")) { throw 'O banco não foi criado' }
+          (Start-Process "$pasta\unins000.exe" -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES' -PassThru).WaitForExit()
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: StudyBuddy-windows-x64-setup.exe
+          if-no-files-found: error
+
+  release:
+    needs: [versao, macos, linux, windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: v${{ needs.versao.outputs.versao }}
+          sparse-checkout: instaladores
+      - uses: actions/download-artifact@v4
+        with:
+          path: arquivos
+          merge-multiple: true
+      - name: Publicar
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSAO: ${{ needs.versao.outputs.versao }}
+        run: |
+          cd arquivos
+          sha256sum StudyBuddy-* > SHA256SUMS.txt
+          gh release create "v$VERSAO" \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "StudyBuddy $VERSAO" \
+            --notes-file ../instaladores/notas-do-release.md \
+            --generate-notes \
+            StudyBuddy-* SHA256SUMS.txt

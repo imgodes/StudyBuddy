@@ -6,6 +6,7 @@ import 'package:drift/native.dart';
 import 'package:flutter/widgets.dart' show Size, SizedBox;
 import 'package:flutter/services.dart' show FontLoader;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:studybuddy/data/banco.dart';
 import 'package:studybuddy/data/roadmap_repositorio.dart';
@@ -39,6 +40,7 @@ class AppDeTeste {
   static Future<AppDeTeste> abrir(
     WidgetTester t, {
     Size tamanho = const Size(1280, 900),
+    List<Override> extras = const [],
   }) async {
     await t.runAsync(_carregarFonte);
     t.view
@@ -58,6 +60,7 @@ class AppDeTeste {
         overrides: [
           bancoProvider.overrideWithValue(banco),
           relogioProvider.overrideWithValue(() => hoje),
+          ...extras,
         ],
         child: const StudyBuddyApp(),
       ),

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'componentes.dart';
 import 'dialogos.dart';
+import 'estado/atualizacao.dart';
 import 'estado/navegacao.dart';
 import 'estado/providers.dart';
 import 'objetivo/tela_objetivo.dart';
@@ -129,8 +130,78 @@ class _Lateral extends ConsumerWidget {
               style: Textos.suave,
             ),
           ),
+          const SizedBox(height: 12),
+          const _Versao(),
         ],
       ),
+    );
+  }
+}
+
+/// Versão instalada e o que há de novo nos Releases.
+class _Versao extends ConsumerWidget {
+  const _Versao();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final versao = ref.watch(versaoDoAppProvider);
+    final estado = ref.watch(atualizacaoProvider);
+    final acoes = ref.read(atualizacaoProvider.notifier);
+    if (versao == null) {
+      return const Padding(
+        padding: EdgeInsets.only(left: 8),
+        child: Text('Versão de desenvolvimento', style: Textos.suave),
+      );
+    }
+
+    Widget verificar({String rotulo = 'Verificar atualizações'}) => TextButton(
+      style: TextButton.styleFrom(
+        alignment: Alignment.centerLeft,
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+      ),
+      onPressed: estado is Verificando ? null : acoes.verificar,
+      child: Text(rotulo),
+    );
+    Widget texto(String t, {TextStyle estilo = Textos.suave}) => Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      child: Text(t, style: estilo),
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 4,
+      children: [
+        texto('Versão $versao'),
+        ...switch (estado) {
+          SemVersao() || Parado() => [verificar()],
+          Verificando() => [verificar(rotulo: 'Verificando…')],
+          EmDia() => [texto('Você está na versão mais recente.'), verificar()],
+          Disponivel(:final lancamento) => [
+            texto(
+              'Versão ${lancamento.versao} disponível',
+              estilo: Textos.forte,
+            ),
+            FilledButton(
+              onPressed: () => acoes.instalar(lancamento),
+              child: const Text('Atualizar'),
+            ),
+          ],
+          Instalando(:final lancamento) => [
+            texto('Baixando a versão ${lancamento.versao}…'),
+            const LinearProgressIndicator(),
+          ],
+          Falhou(:final mensagem, :final lancamento) => [
+            texto(mensagem),
+            if (lancamento == null)
+              verificar(rotulo: 'Tentar de novo')
+            else
+              FilledButton(
+                onPressed: () => acoes.instalar(lancamento),
+                child: const Text('Tentar de novo'),
+              ),
+          ],
+        },
+      ],
     );
   }
 }

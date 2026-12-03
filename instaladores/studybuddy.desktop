@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=StudyBuddy
+Comment=Organize seus estudos sem pressa e sem culpa
+Exec=/opt/studybuddy/studybuddy
+Icon=xyz.gdsh.studybuddy
+Terminal=false
+Categories=Education;Office;

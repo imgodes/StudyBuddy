@@ -20,3 +20,10 @@ Flutter puro (Dart), desktop, SQLite com drift, estado com Riverpod. Uma linguag
 
 ## Fluxo de trabalho
 Trabalhe em etapas, começando pelo domínio e os testes. Rode `flutter analyze` e `flutter test` ao fim de cada etapa.
+
+## Versões e Releases
+- O repositório é público (`imgodes/StudyBuddy`). Código e Releases ficam nele. Nunca commite dados pessoais, caminhos da máquina ou segredos.
+- A versão (`version` no `pubspec.yaml`) e as tags `vX.Y.Z` são do workflow `.github/workflows/release.yml`: não edite à mão. Para publicar, rode `gh workflow run release.yml -f incremento=correcao|menor|maior` na `main` (semver: correção para consertos, menor para funcionalidades, maior para mudanças que quebram algo).
+- Os nomes dos arquivos do Release (`StudyBuddy-macos.zip`, `StudyBuddy-windows-x64-setup.exe`, `StudyBuddy-linux-x64.deb`) são lidos pelo atualizador em `lib/atualizacao/versao.dart`. Mudou um, mude o outro.
+- Identificador do app: `xyz.gdsh.studybuddy`. O app do Mac não usa sandbox, para poder se atualizar; os dados de versões antigas com sandbox são copiados na primeira abertura (`lib/data/abrir_banco.dart`).
+

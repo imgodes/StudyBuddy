@@ -10,10 +10,14 @@ import 'seed.dart';
 /// na criação recebe os dados de exemplo.
 Banco abrirBanco() => Banco(
   LazyDatabase(() async {
-    final arquivo = File(
-      caminhoDoBanco(Platform.operatingSystem, Platform.environment),
-    );
+    final sistema = Platform.operatingSystem;
+    final ambiente = Platform.environment;
+    final arquivo = File(caminhoDoBanco(sistema, ambiente));
     await arquivo.parent.create(recursive: true);
+    await trazerBancoAntigo(
+      arquivo,
+      caminhosAntigos(sistema, ambiente).map(File.new),
+    );
     return NativeDatabase.createInBackground(arquivo);
   }),
   aoCriar: (banco) => semear(banco, DateTime.now()),
@@ -44,5 +48,35 @@ String caminhoDoBanco(String sistema, Map<String, String> ambiente) {
       return '$base/studybuddy/studybuddy.sqlite';
     default:
       throw UnsupportedError('Sistema não suportado: $sistema');
+  }
+}
+
+/// Onde versões anteriores do app guardavam o banco.
+///
+/// Até a 0.1, o app do Mac rodava em sandbox, com outro identificador, e os
+/// dados ficavam dentro do contêiner dele.
+List<String> caminhosAntigos(String sistema, Map<String, String> ambiente) {
+  final home = ambiente['HOME'];
+  if (sistema != 'macos' || home == null || home.isEmpty) return const [];
+  return [
+    '$home/Library/Containers/com.studybuddy.studybuddy/Data/Library/'
+        'Application Support/StudyBuddy/studybuddy.sqlite',
+  ];
+}
+
+/// Se ainda não há banco em [destino], copia o primeiro antigo que existir,
+/// com os arquivos auxiliares do SQLite. O antigo fica onde está, como cópia
+/// de segurança.
+Future<void> trazerBancoAntigo(File destino, Iterable<File> antigos) async {
+  if (await destino.exists()) return;
+  for (final antigo in antigos) {
+    if (!await antigo.exists()) continue;
+    for (final sufixo in const ['', '-wal', '-shm']) {
+      final auxiliar = File('${antigo.path}$sufixo');
+      if (await auxiliar.exists()) {
+        await auxiliar.copy('${destino.path}$sufixo');
+      }
+    }
+    return;
   }
 }
