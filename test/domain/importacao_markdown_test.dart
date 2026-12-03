@@ -126,6 +126,61 @@ void main() {
       expect(l.avisos.first.toString(), startsWith('Linha 1: Fonte antes'));
     });
 
+    test('nota, links e ligações abaixo do item', () {
+      final l = lerMarkdown(
+        '# P\n'
+        '> Nota do objetivo\n'
+        '- F [livro]\n'
+        '    > Primeira linha\n'
+        '    >\n'
+        '    > Terceira\n'
+        '    link: https://a.com\n'
+        '    Link:  https://b.com \n'
+        '    requer: Q > G\n'
+        '    relacionado: Q > G \\> H > M\n'
+        '    - M\n'
+        '        requer: P\n',
+      );
+      expect(l.avisos, isEmpty);
+      final o = l.objetivos.single;
+      expect(o.nota, 'Nota do objetivo');
+      final f = o.filhos.single;
+      expect(f.nota, 'Primeira linha\n\nTerceira');
+      expect(f.links, ['https://a.com', 'https://b.com']);
+      expect(
+        [for (final g in f.ligacoes) (g.tipo, g.caminho.join('|'), g.linha)],
+        [
+          (TipoAresta.requisito, 'Q|G', 9),
+          (TipoAresta.relacionado, 'Q|G > H|M', 10),
+        ],
+      );
+      expect(f.filhos.single.ligacoes.single.caminho, ['P']);
+      expect(f.filhos.single.nota, isNull);
+    });
+
+    test('detalhe sem item acima, ou de um item recusado, vira aviso', () {
+      final l = lerMarkdown(
+        'link: https://solto.com\n'
+        '# P\n'
+        '- F\n'
+        '  - M\n'
+        '      - Fundo demais\n'
+        '      requer: P\n'
+        '      > nota perdida\n'
+        '  requer: P >  > X\n',
+      );
+      expect([for (final a in l.avisos) a.linha], [1, 5, 6, 8]);
+      final m = l.objetivos.single.filhos.single.filhos.single;
+      expect(m.ligacoes, isEmpty);
+      expect(m.nota, isNull);
+    });
+
+    test('caminho com título vazio vira aviso', () {
+      final l = lerMarkdown('# P\n- F\n  requer: P >  > X\n  link: y\n');
+      expect(l.avisos.single.mensagem, 'Caminho com um título vazio.');
+      expect(l.objetivos.single.filhos.single.links, ['y']);
+    });
+
     test('arquivo vazio', () {
       final l = lerMarkdown('');
       expect(l.objetivos, isEmpty);
@@ -196,6 +251,86 @@ void main() {
         (Nivel.modulo, 'M1', null, 1),
         (Nivel.modulo, 'M2', null, 1),
       ]);
+    });
+
+    test('notas e links vão nos passos novos', () {
+      final p = PlanoDeImportacao(
+        atual,
+        lerMarkdown('# Objetivo 1\n> não muda\n- Nova\n  > nota\n  link: x\n'),
+      );
+      final passo = p.passos.single;
+      expect((passo.titulo, passo.nota), ('Nova', 'nota'));
+      expect(passo.links, ['x']);
+    });
+
+    test('ligações entre itens novos e existentes', () {
+      final p = PlanoDeImportacao(
+        atual,
+        lerMarkdown(
+          '# Objetivo 1\n'
+          '- Fonte 2\n'
+          '  - Módulo 3\n'
+          '    requer: Novo > F\n'
+          '# Novo\n'
+          '- F\n'
+          '  relacionado: objetivo 1 > fonte 2\n'
+          '- G\n'
+          '  requer: Novo > F\n',
+        ),
+      );
+      expect(p.avisos, isEmpty);
+      // Passos: 0 Novo, 1 F, 2 G. O id do passo i é -(i + 1).
+      expect(p.ligacoes, [
+        const Aresta.requisito(-2, 3),
+        const Aresta.relacionado(-2, 2),
+        const Aresta.requisito(-2, -3),
+      ]);
+      expect(PlanoDeImportacao.passoDoId(-3), 2);
+    });
+
+    test(
+      'ligação que já existe não entra de novo, nem conta como novidade',
+      () {
+        final comLigacao = Roadmap(
+          itens: atual.itens,
+          arestas: [const Aresta.relacionado(3, 2)],
+        );
+        final p = PlanoDeImportacao(
+          comLigacao,
+          lerMarkdown(
+            '# Objetivo 1\n- Fonte 2\n  relacionado: Objetivo 1 > Fonte 2 > Módulo 3\n',
+          ),
+        );
+        expect(p.vazio, isTrue);
+        expect(p.avisos, isEmpty);
+      },
+    );
+
+    test('caminho inexistente, ciclo e ligação consigo mesmo viram aviso', () {
+      final p = PlanoDeImportacao(
+        atual,
+        lerMarkdown(
+          '# Objetivo 1\n'
+          '- Fonte 2\n'
+          '  requer: Objetivo 1 > Não existe\n'
+          '  - Módulo 3\n'
+          '    requer: Objetivo 1 > Fonte 2 > Módulo 3\n'
+          '# A\n'
+          '- X\n'
+          '  requer: A > Y\n'
+          '- Y\n'
+          '  requer: A > X\n',
+        ),
+      );
+      expect(p.ligacoes, [const Aresta.requisito(-3, -2)]);
+      expect(
+        [for (final a in p.avisos) (a.linha, a.mensagem)],
+        [
+          (3, '"Objetivo 1 > Não existe" não foi encontrado.'),
+          (5, const ArestaParaSiMesmo().mensagem),
+          (10, const CicloDeRequisitos().mensagem),
+        ],
+      );
     });
 
     test('mesmo título em lugares diferentes são itens diferentes', () {

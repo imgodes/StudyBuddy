@@ -33,6 +33,14 @@ abstract final class Textos {
   static const forte = TextStyle(fontWeight: FontWeight.w600);
   static const suave = TextStyle(fontSize: 13, color: Cores.textoSuave);
   static const pequeno = TextStyle(fontSize: 13);
+
+  /// Para Markdown. A primeira que existir no sistema: macOS, Windows, Linux.
+  static const monoespacado = TextStyle(
+    fontFamily: 'Menlo',
+    fontFamilyFallback: ['Consolas', 'DejaVu Sans Mono', 'monospace'],
+    fontSize: 13,
+    height: 1.5,
+  );
 }
 
 ThemeData criarTema() {

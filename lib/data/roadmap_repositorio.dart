@@ -63,7 +63,7 @@ class RoadmapRepositorio {
     return _paraItem(linha);
   });
 
-  /// Cria os itens do plano. Ou entra tudo, ou nada.
+  /// Cria os itens e as ligações do plano. Ou entra tudo, ou nada.
   Future<void> importar(PlanoDeImportacao plano, DateTime agora) =>
       _banco.transaction(() async {
         final criados = <int>[];
@@ -77,13 +77,32 @@ class RoadmapRepositorio {
               null => passo.paiExistente,
             },
           );
-          if (passo.concluido) {
-            await atualizarItem(
-              item.id,
-              (i) => i.comStatus(Status.concluido, agora),
-            );
+          if (passo.concluido || passo.nota != null || passo.links.isNotEmpty) {
+            await atualizarItem(item.id, (i) {
+              final editado = i.editado(
+                titulo: i.titulo,
+                tipoFonte: i.tipoFonte,
+                nota: passo.nota,
+                links: passo.links,
+              );
+              return passo.concluido
+                  ? editado.comStatus(Status.concluido, agora)
+                  : editado;
+            });
           }
           criados.add(item.id);
+        }
+        int real(int id) =>
+            id < 0 ? criados[PlanoDeImportacao.passoDoId(id)] : id;
+        for (final a in plano.ligacoes) {
+          final erro = await criarAresta(
+            Aresta(real(a.origem), real(a.destino), a.tipo),
+          );
+          // O plano já recusou as inválidas; se o banco mudou desde então,
+          // desfaz tudo em vez de importar pela metade.
+          if (erro != null && erro is! ArestaDuplicada) {
+            throw StateError(erro.mensagem);
+          }
         }
       });
 

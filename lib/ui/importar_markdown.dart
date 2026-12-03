@@ -11,18 +11,11 @@ Future<void> importarMarkdown(BuildContext context) => showDialog<void>(
   builder: (_) => const _DialogoImportar(),
 );
 
-/// A primeira que existir no sistema: macOS, Windows, Linux.
-const _monoespacada = TextStyle(
-  fontFamily: 'Menlo',
-  fontFamilyFallback: ['Consolas', 'DejaVu Sans Mono', 'monospace'],
-  fontSize: 13,
-  height: 1.5,
-);
-
 const _exemplo =
     '# Certificação DCPT\n'
     '- Pentest Profissional DESEC [curso]\n'
     '\t- Web SQLi\n'
+    '\t\trequer: Lowlevel > Ponteiros em C\n'
     '\t\t- Exploit SQLi teoria';
 
 class _DialogoImportar extends ConsumerStatefulWidget {
@@ -65,10 +58,9 @@ class _DialogoImportarState extends ConsumerState<_DialogoImportar> {
         child: ValueListenableBuilder(
           valueListenable: _texto,
           builder: (context, valor, _) {
-            final leitura = lerMarkdown(valor.text);
             final plano = roadmap == null
                 ? null
-                : PlanoDeImportacao(roadmap, leitura);
+                : PlanoDeImportacao(roadmap, lerMarkdown(valor.text));
             return Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -77,8 +69,9 @@ class _DialogoImportarState extends ConsumerState<_DialogoImportar> {
                 const Text(
                   '"#" é um objetivo, "-" uma fonte com o tipo entre '
                   'colchetes, e cada recuo desce um nível: módulo, depois '
-                  'microtask. O que já existe com o mesmo título fica como '
-                  'está.',
+                  'microtask. Abaixo de um item podem vir "> nota", "link:", '
+                  '"requer:" e "relacionado:". O que já existe com o mesmo '
+                  'título fica como está.',
                   style: Textos.suave,
                 ),
                 Container(
@@ -88,14 +81,17 @@ class _DialogoImportarState extends ConsumerState<_DialogoImportar> {
                     color: Cores.fundo,
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: const SelectableText(_exemplo, style: _monoespacada),
+                  child: const SelectableText(
+                    _exemplo,
+                    style: Textos.monoespacado,
+                  ),
                 ),
                 TextField(
                   controller: _texto,
                   autofocus: true,
                   minLines: 8,
                   maxLines: 14,
-                  style: _monoespacada,
+                  style: Textos.monoespacado,
                   decoration: const InputDecoration(
                     labelText: 'Cole aqui o Markdown',
                     alignLabelWithHint: true,
@@ -103,7 +99,7 @@ class _DialogoImportarState extends ConsumerState<_DialogoImportar> {
                   ),
                 ),
                 if (plano != null && valor.text.trim().isNotEmpty)
-                  _Previa(plano, leitura.avisos),
+                  _Previa(plano),
               ],
             );
           },
@@ -134,13 +130,12 @@ class _DialogoImportarState extends ConsumerState<_DialogoImportar> {
 }
 
 class _Previa extends StatelessWidget {
-  const _Previa(this.plano, this.avisos);
+  const _Previa(this.plano);
 
   /// Para a lista não empurrar os botões para fora da tela.
   static const _maximoDeAvisos = 4;
 
   final PlanoDeImportacao plano;
-  final List<AvisoDeImportacao> avisos;
 
   @override
   Widget build(BuildContext context) {
@@ -153,7 +148,10 @@ class _Previa extends StatelessWidget {
         (Nivel.microtask, 'microtask', 'microtasks'),
       ])
         if (n(nivel) > 0) quantidade(n(nivel), um, varios),
+      if (plano.ligacoes.isNotEmpty)
+        quantidade(plano.ligacoes.length, 'ligação', 'ligações'),
     ];
+    final avisos = plano.avisos;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: 4,

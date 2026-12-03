@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -400,6 +401,7 @@ void main() {
 
     telas('mostra a prévia, avisa e importa', (app) async {
       await app.clicarEm('Roadmap');
+      await app.clicarEm('Importar ou exportar');
       await app.clicarEm('Importar Markdown');
       final importar = find.widgetWithText(FilledButton, 'Importar');
       expect(app.t.widget<FilledButton>(importar).onPressed, isNull);
@@ -423,8 +425,31 @@ void main() {
       expect((await app.item('Exploit SQLi teoria')).nivel, Nivel.microtask);
     });
 
+    telas('conta as ligações e avisa o caminho que não existe', (app) async {
+      await app.clicarEm('Roadmap');
+      await app.clicarEm('Importar ou exportar');
+      await app.clicarEm('Importar Markdown');
+      await app.t.enterText(
+        find.byType(TextField),
+        '# Lowlevel\n'
+        '- Shellcode [projeto]\n'
+        '    requer: Lowlevel > Ponteiros em C\n'
+        '    requer: Lowlevel > Não existe\n',
+      );
+      await app.t.pump();
+      expect(find.text('Vai criar: 1 fonte, 1 ligação.'), findsOneWidget);
+      expect(
+        find.text('Linha 4: "Lowlevel > Não existe" não foi encontrado.'),
+        findsOneWidget,
+      );
+      await app.clicar(find.widgetWithText(FilledButton, 'Importar'));
+      final shellcode = await app.item('Shellcode');
+      expect(shellcode.tipoFonte, TipoFonte.projeto);
+    });
+
     telas('pelo objetivos, e o repetido não é importado de novo', (app) async {
       await app.clicarEm('Objetivos');
+      await app.clicarEm('Importar ou exportar');
       await app.clicarEm('Importar Markdown');
       await app.t.enterText(
         find.byType(TextField),
@@ -438,6 +463,52 @@ void main() {
     });
   });
 
+  group('Exportar Markdown', () {
+    telas('mostra o roadmap e copia', (app) async {
+      String? copiado;
+      app.t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (chamada) async {
+          if (chamada.method == 'Clipboard.setData') {
+            copiado =
+                (chamada.arguments as Map<Object?, Object?>)['text'] as String?;
+          }
+          return null;
+        },
+      );
+      addTearDown(
+        () => app.t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          null,
+        ),
+      );
+
+      await app.clicarEm('Roadmap');
+      await app.clicarEm('Importar ou exportar');
+      await app.clicarEm('Exportar Markdown');
+      final roadmap = ProviderScope.containerOf(
+        app.t.element(find.byType(AlertDialog)),
+      ).read(roadmapProvider).value!;
+      final esperado = escreverMarkdown(roadmap);
+      expect(find.text(esperado), findsOneWidget);
+      expect(find.text('Copiado.'), findsNothing);
+
+      await app.clicar(find.widgetWithText(FilledButton, 'Copiar'));
+      expect(copiado, esperado);
+      expect(find.text('Copiado.'), findsOneWidget);
+      await app.clicarEm('Fechar');
+      expect(find.byType(AlertDialog), findsNothing);
+    });
+
+    telas('também pela tela de objetivos', (app) async {
+      await app.clicarEm('Objetivos');
+      await app.clicarEm('Importar ou exportar');
+      await app.clicarEm('Exportar Markdown');
+      expect(find.textContaining('# Lowlevel'), findsOneWidget);
+      await app.clicarEm('Fechar');
+    });
+  });
+
   testWidgets('cabe na janela mínima de 800 x 600', (t) async {
     final app = await AppDeTeste.abrir(t, tamanho: const Size(800, 600));
     for (final tela in ['Roadmap', 'Objetivos', 'Retomar', 'Semana']) {
@@ -448,10 +519,15 @@ void main() {
     await app.clicarEm('Lowlevel');
     expect(t.takeException(), isNull);
     await app.clicar(find.widgetWithText(TextButton, 'Roadmap'));
+    await app.clicarEm('Importar ou exportar');
     await app.clicarEm('Importar Markdown');
     await t.enterText(find.byType(TextField), 'x\n' * 30);
     await t.pump();
     expect(t.takeException(), isNull, reason: 'importar');
+    await app.clicarEm('Cancelar');
+    await app.clicarEm('Importar ou exportar');
+    await app.clicarEm('Exportar Markdown');
+    expect(t.takeException(), isNull, reason: 'exportar');
     await app.fechar();
   });
 }

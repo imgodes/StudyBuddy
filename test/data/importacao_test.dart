@@ -81,4 +81,36 @@ void main() {
     await expectLater(repo.importar(plano, agora), throwsA(anything));
     expect((await repo.carregar()).itens, hasLength(antes));
   });
+  test('exportar e importar noutro banco leva o roadmap inteiro', () async {
+    final exportado = escreverMarkdown(await repo.carregar());
+    final outro = Banco(NativeDatabase.memory());
+    addTearDown(outro.close);
+    final repoNovo = RoadmapRepositorio(outro);
+    final leitura = lerMarkdown(exportado);
+    expect(leitura.avisos, isEmpty);
+    await repoNovo.importar(
+      PlanoDeImportacao(await repoNovo.carregar(), leitura),
+      agora,
+    );
+    expect(escreverMarkdown(await repoNovo.carregar()), exportado);
+  });
+  test(
+    'grava notas, links e ligações, inclusive com o que já existe',
+    () async {
+      await importar(
+        '# Lowlevel\n'
+        '- Shellcode [projeto]\n'
+        '    > Escrever o primeiro\n'
+        '    link: https://exemplo.com\n'
+        '    requer: Lowlevel > Ponteiros em C\n',
+      );
+      final r = await repo.carregar();
+      final shellcode = achar(r, 'Shellcode');
+      expect(shellcode.nota, 'Escrever o primeiro');
+      expect(shellcode.links, ['https://exemplo.com']);
+      expect(r.requisitos(shellcode.id).map((i) => i.titulo), [
+        'Ponteiros em C',
+      ]);
+    },
+  );
 }
