@@ -63,7 +63,7 @@ jobs:
           sed -i "s/^version: .*/version: $VERSAO+$GITHUB_RUN_NUMBER/" pubspec.yaml
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -am "Versão $VERSAO"
+          git diff --quiet || git commit -am "Versão $VERSAO"
           git tag "v$VERSAO"
           git push origin HEAD:main "v$VERSAO"
 
