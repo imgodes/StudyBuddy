@@ -81,8 +81,23 @@ void main() {
       await app.clicar(find.byTooltip('Opções de Computer Systems'));
       await app.clicarEm('Planejar para a semana');
       await app.clicarEm('Sex 4');
-      expect((await app.item('Computer Systems')).diaSemana, DiaSemana.sexta);
+      await app.clicarEm('Planejar');
+      expect((await app.item('Computer Systems')).dias, [DiaSemana.sexta]);
       expect(find.text('Veio da semana passada'), findsNothing);
+      expect(find.text('Computer Systems'), findsOneWidget);
+
+      // Mais um dia: o item aparece nos dois.
+      await app.clicar(find.byTooltip('Opções de Computer Systems').first);
+      await app.clicarEm('Planejar para a semana');
+      expect(find.text('Dias escolhidos: Sex.'), findsOneWidget);
+      await app.clicarEm('Seg 30');
+      expect(find.text('Dias escolhidos: Seg e Sex.'), findsOneWidget);
+      await app.clicarEm('Planejar');
+      expect((await app.item('Computer Systems')).dias, [
+        DiaSemana.segunda,
+        DiaSemana.sexta,
+      ]);
+      expect(find.text('Computer Systems'), findsNWidgets(2));
     });
 
     telas('navega entre semanas e volta', (app) async {
@@ -143,7 +158,8 @@ void main() {
       );
       await app.clicarEm('Planejar para esta semana');
       await app.clicarEm('Ter 1');
-      expect((await app.item('Memória')).diaSemana, DiaSemana.terca);
+      await app.clicarEm('Planejar');
+      expect((await app.item('Memória')).dias, [DiaSemana.terca]);
       expect(find.text('Já está nesta semana'), findsOneWidget);
       await app.clicarEm('Abrir');
       expect(find.text('Objetivos › Forense'), findsOneWidget);

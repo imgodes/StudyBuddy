@@ -129,8 +129,8 @@ class Planejamento {
   }
 
   static int _porDia(ItemDaSemana a, ItemDaSemana b) {
-    final diaA = a.item.diaSemana?.index ?? DiaSemana.values.length;
-    final diaB = b.item.diaSemana?.index ?? DiaSemana.values.length;
+    final diaA = a.item.dias.firstOrNull?.index ?? DiaSemana.values.length;
+    final diaB = b.item.dias.firstOrNull?.index ?? DiaSemana.values.length;
     return diaA != diaB ? diaA.compareTo(diaB) : a.item.id.compareTo(b.item.id);
   }
 }

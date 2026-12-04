@@ -104,7 +104,13 @@ class _Dias extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Widget linha(String rotulo, DiaSemana? dia) {
-      final doDia = itens.where((i) => i.item.diaSemana == dia).toList();
+      // Um item com vários dias aparece em cada um deles.
+      final doDia = itens
+          .where(
+            (i) =>
+                dia == null ? i.item.dias.isEmpty : i.item.dias.contains(dia),
+          )
+          .toList();
       return Row(
         spacing: 16,
         children: [
@@ -140,7 +146,7 @@ class _Dias extends StatelessWidget {
       spacing: 8,
       children: [
         for (final dia in DiaSemana.values) linha(diaCurto(semana, dia), dia),
-        if (itens.any((i) => i.item.diaSemana == null)) linha('Sem dia', null),
+        if (itens.any((i) => i.item.dias.isEmpty)) linha('Sem dia', null),
       ],
     );
   }

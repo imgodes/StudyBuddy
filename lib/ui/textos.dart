@@ -18,6 +18,14 @@ String intervaloDaSemana(SemanaIso semana) {
 String diaCurto(SemanaIso semana, DiaSemana dia) =>
     '${dia.rotulo} ${semana.data(dia).day}';
 
+/// "Seg, Qua e Sex", ou nulo sem dia.
+String? textoDosDias(List<DiaSemana> dias) => switch (dias) {
+  [] => null,
+  [final dia] => dia.rotulo,
+  [...final antes, final ultimo] =>
+    '${antes.map((d) => d.rotulo).join(', ')} e ${ultimo.rotulo}',
+};
+
 String quantidade(int n, String singular, String plural) =>
     '$n ${n == 1 ? singular : plural}';
 

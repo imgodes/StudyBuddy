@@ -50,7 +50,7 @@ class TelaAjuda extends StatelessWidget {
       ),
       const _Lista('Tipos de fonte', [
         ('Curso', 'dividido em módulos, e cada módulo em aulas.'),
-        ('Livro', 'dividido em capítulos, ou só um dia da semana.'),
+        ('Livro', 'dividido em capítulos, ou só os dias da semana.'),
         ('Artigo', 'leitura única, com resumo opcional.'),
         ('Projeto', 'algo que você constrói, como um lab, dividido em marcos.'),
       ]),
@@ -70,7 +70,7 @@ class TelaAjuda extends StatelessWidget {
         (
           '5',
           'Na Semana, clique em "Planejar semana" e escolha o que estudar. '
-              'O dia é opcional.',
+              'Marque um ou mais dias para se dedicar, ou nenhum.',
         ),
       ], numerada: true),
       const _Lista('As telas', [

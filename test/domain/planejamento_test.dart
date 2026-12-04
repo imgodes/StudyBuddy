@@ -112,13 +112,26 @@ void main() {
     });
   });
 
-  test('ordena por dia, com os sem dia no fim', () {
+  test('ordena pelo primeiro dia, com os sem dia no fim', () {
     final p = em(s0, [
       fonte(2, 1, semana: s0),
-      fonte(3, 1, semana: s0, dia: DiaSemana.sexta),
-      fonte(4, 1, semana: s0, dia: DiaSemana.segunda),
+      fonte(3, 1, semana: s0, dias: const [DiaSemana.sexta]),
+      fonte(4, 1, semana: s0, dias: const [DiaSemana.segunda]),
+      fonte(5, 1, semana: s0, dias: const [DiaSemana.terca, DiaSemana.sabado]),
     ]);
-    expect(vistos(p, s0).map((v) => v.$1), [4, 3, 2]);
+    expect(vistos(p, s0).map((v) => v.$1), [4, 5, 3, 2]);
+  });
+
+  test('um item em vários dias conta uma vez na capacidade', () {
+    final p = em(s0, [
+      fonte(
+        2,
+        1,
+        semana: s0,
+        dias: const [DiaSemana.segunda, DiaSemana.quarta],
+      ),
+    ]);
+    expect(p.capacidade(s0).itens, 1);
   });
 
   group('capacidade', () {

@@ -8,54 +8,92 @@ import 'estado/providers.dart';
 import 'tema.dart';
 import 'textos.dart';
 
-/// Escolhe um dia, ou nenhum, e planeja o item para [semana].
+/// Escolhe os dias, ou nenhum, e planeja o item para [semana].
 Future<void> planejarItem(
   BuildContext context,
   WidgetRef ref,
   Item item,
   SemanaIso semana,
 ) async {
-  final escolha = await showDialog<({DiaSemana? dia})>(
+  final dias = await showDialog<Set<DiaSemana>>(
     context: context,
-    builder: (context) => AlertDialog(
-      title: Text('Planejar ${item.titulo}'),
-      content: SizedBox(
-        width: 420,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: 16,
-          children: [
-            Text(
-              'Semana de ${intervaloDaSemana(semana)}. O dia é opcional.',
-              style: Textos.suave,
-            ),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final dia in [null, ...DiaSemana.values])
-                  OutlinedButton(
-                    onPressed: () => Navigator.pop(context, (dia: dia)),
-                    child: Text(
-                      dia == null ? 'Sem dia' : diaCurto(semana, dia),
-                    ),
-                  ),
-              ],
-            ),
-          ],
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('Cancelar'),
-        ),
-      ],
+    builder: (context) => _EscolherDias(
+      item: item,
+      semana: semana,
+      // Replanejar a mesma semana começa com os dias já escolhidos.
+      iniciais: item.semanaPlanejada == semana ? item.dias : const [],
     ),
   );
-  if (escolha == null) return;
-  await ref.read(acoesProvider).planejar(item.id, semana, dia: escolha.dia);
+  if (dias == null) return;
+  await ref.read(acoesProvider).planejar(item.id, semana, dias: dias);
+}
+
+class _EscolherDias extends StatefulWidget {
+  const _EscolherDias({
+    required this.item,
+    required this.semana,
+    required this.iniciais,
+  });
+
+  final Item item;
+  final SemanaIso semana;
+  final List<DiaSemana> iniciais;
+
+  @override
+  State<_EscolherDias> createState() => _EscolherDiasState();
+}
+
+class _EscolherDiasState extends State<_EscolherDias> {
+  late final _dias = {...widget.iniciais};
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: Text('Planejar ${widget.item.titulo}'),
+    content: SizedBox(
+      width: 420,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 16,
+        children: [
+          Text(
+            'Semana de ${intervaloDaSemana(widget.semana)}. Escolha os dias '
+            'para se dedicar, quantos quiser. Os dias são opcionais.',
+            style: Textos.suave,
+          ),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final dia in DiaSemana.values)
+                FilterChip(
+                  label: Text(diaCurto(widget.semana, dia)),
+                  selected: _dias.contains(dia),
+                  onSelected: (sim) =>
+                      setState(() => sim ? _dias.add(dia) : _dias.remove(dia)),
+                ),
+            ],
+          ),
+          Text(switch (textoDosDias(
+            DiaSemana.values.where(_dias.contains).toList(),
+          )) {
+            final dias? => 'Dias escolhidos: $dias.',
+            null => 'Sem dia: fica na semana, sem um dia marcado.',
+          }, style: Textos.suave),
+        ],
+      ),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('Cancelar'),
+      ),
+      FilledButton(
+        onPressed: () => Navigator.pop(context, _dias),
+        child: const Text('Planejar'),
+      ),
+    ],
+  );
 }
 
 /// Progresso manual, para itens sem filhos.

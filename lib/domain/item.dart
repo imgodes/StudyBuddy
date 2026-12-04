@@ -48,13 +48,16 @@ final class Item {
     this.status = Status.naoIniciado,
     this.progressoManual = 0,
     this.semanaPlanejada,
-    this.diaSemana,
+    Iterable<DiaSemana> dias = const [],
     this.nota,
     List<String> links = const [],
     this.ultimaAtividade,
     this.concluidoEm,
     this.ordem = 0,
-  }) : links = List.unmodifiable(links) {
+  }) : dias = List.unmodifiable(
+         {...dias}.toList()..sort((a, b) => a.index.compareTo(b.index)),
+       ),
+       links = List.unmodifiable(links) {
     if (titulo.trim().isEmpty) {
       throw ArgumentError.value(titulo, 'titulo', 'não pode ser vazio');
     }
@@ -81,7 +84,9 @@ final class Item {
 
   /// Única informação de planejamento gravada. O shift right é derivado dela.
   final SemanaIso? semanaPlanejada;
-  final DiaSemana? diaSemana;
+
+  /// Dias da semana para se dedicar, em ordem e sem repetir. Vazio: sem dia.
+  final List<DiaSemana> dias;
   final String? nota;
   final List<String> links;
   final DateTime? ultimaAtividade;
@@ -108,8 +113,8 @@ final class Item {
   );
 
   /// Planejar não conta como atividade de estudo.
-  Item planejadoPara(SemanaIso semana, {DiaSemana? dia}) =>
-      _copia(semanaPlanejada: semana, diaSemana: dia, manterPlano: false);
+  Item planejadoPara(SemanaIso semana, {Iterable<DiaSemana> dias = const []}) =>
+      _copia(semanaPlanejada: semana, dias: dias, manterPlano: false);
 
   /// Volta o item ao roadmap, sem semana nem dia.
   Item semPlano() => _copia(manterPlano: false);
@@ -129,7 +134,7 @@ final class Item {
     status: status,
     progressoManual: progressoManual,
     semanaPlanejada: semanaPlanejada,
-    diaSemana: diaSemana,
+    dias: dias,
     nota: nota,
     links: links,
     ultimaAtividade: ultimaAtividade,
@@ -142,7 +147,7 @@ final class Item {
     double? progressoManual,
     DateTime? ultimaAtividade,
     SemanaIso? semanaPlanejada,
-    DiaSemana? diaSemana,
+    Iterable<DiaSemana> dias = const [],
     bool manterPlano = true,
     DateTime? concluidoEm,
     bool manterConclusao = true,
@@ -155,7 +160,7 @@ final class Item {
     status: status ?? this.status,
     progressoManual: progressoManual ?? this.progressoManual,
     semanaPlanejada: manterPlano ? this.semanaPlanejada : semanaPlanejada,
-    diaSemana: manterPlano ? this.diaSemana : diaSemana,
+    dias: manterPlano ? this.dias : dias,
     nota: nota,
     links: links,
     ultimaAtividade: ultimaAtividade ?? this.ultimaAtividade,

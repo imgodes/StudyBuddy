@@ -50,7 +50,7 @@ class _Seed {
     final modulo5 = await _modulo(
       ponteiros,
       'Módulo 5: ponteiros',
-      (i) => i.planejadoPara(_semana, dia: DiaSemana.segunda),
+      (i) => i.planejadoPara(_semana, dias: const [DiaSemana.segunda]),
     );
     await _microtask(
       modulo5,
@@ -71,13 +71,13 @@ class _Seed {
       'Computer Systems',
       (i) => i
           .comStatus(Status.emAndamento, _semanasAtras(1))
-          .planejadoPara(_semana.anterior, dia: DiaSemana.quinta),
+          .planejadoPara(_semana.anterior, dias: const [DiaSemana.quinta]),
     );
     await _fonte(
       lowlevel,
       TipoFonte.artigo,
       'Smashing the Stack for Fun and Profit',
-      (i) => i.planejadoPara(_semana, dia: DiaSemana.sabado),
+      (i) => i.planejadoPara(_semana, dias: const [DiaSemana.sabado]),
     );
     final shell = await _fonte(lowlevel, TipoFonte.projeto, 'Mini shell em C');
     await _modulo(shell, 'Marco 1: ler e interpretar comandos');
@@ -135,7 +135,7 @@ class _Seed {
       'Lab AD: enumeração',
       (i) => i
           .comStatus(Status.emAndamento, _semanasAtras(1))
-          .planejadoPara(_semana, dia: DiaSemana.quarta),
+          .planejadoPara(_semana, dias: const [DiaSemana.quarta]),
     );
     await _modulo(ad, 'Movimentação lateral');
     await _modulo(ad, 'Relatório do laboratório');

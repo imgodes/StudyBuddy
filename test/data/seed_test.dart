@@ -61,7 +61,7 @@ void main() {
       expect(
         [
           for (final i in p.itensDa(p.atual))
-            (i.item.titulo, i.item.diaSemana!.rotulo, i.veioDaSemanaPassada),
+            (i.item.titulo, i.item.dias.single.rotulo, i.veioDaSemanaPassada),
         ],
         [
           ('Módulo 5: ponteiros', 'Seg', false),

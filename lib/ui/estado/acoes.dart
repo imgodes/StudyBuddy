@@ -20,13 +20,16 @@ class Acoes {
       _repo.atualizarItem(id, (i) => i.comStatus(status, _agora()));
 
   /// Planejar algo em pausa também o retoma, com o progresso guardado.
-  Future<void> planejar(int id, SemanaIso semana, {DiaSemana? dia}) =>
-      _repo.atualizarItem(id, (i) {
-        final ativo = i.status == Status.emPausa
-            ? i.comStatus(Status.emAndamento, _agora())
-            : i;
-        return ativo.planejadoPara(semana, dia: dia);
-      });
+  Future<void> planejar(
+    int id,
+    SemanaIso semana, {
+    Iterable<DiaSemana> dias = const [],
+  }) => _repo.atualizarItem(id, (i) {
+    final ativo = i.status == Status.emPausa
+        ? i.comStatus(Status.emAndamento, _agora())
+        : i;
+    return ativo.planejadoPara(semana, dias: dias);
+  });
 
   Future<void> trazerParaEstaSemana(int id) =>
       planejar(id, SemanaIso.de(_agora()));

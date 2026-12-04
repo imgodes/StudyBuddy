@@ -75,7 +75,7 @@ void main() {
           status: Status.concluido,
           progressoManual: 0.4,
           semanaPlanejada: semana,
-          diaSemana: DiaSemana.sabado,
+          dias: const [DiaSemana.quarta, DiaSemana.sabado],
           nota: 'uma nota',
           links: const ['https://example.com/?a="b"', 'outro'],
           ultimaAtividade: agora,
@@ -89,7 +89,7 @@ void main() {
       expect(lido.status, Status.concluido);
       expect(lido.progressoManual, 0.4);
       expect(lido.semanaPlanejada, semana);
-      expect(lido.diaSemana, DiaSemana.sabado);
+      expect(lido.dias, [DiaSemana.quarta, DiaSemana.sabado]);
       expect(lido.nota, 'uma nota');
       expect(lido.links, ['https://example.com/?a="b"', 'outro']);
       expect(lido.ultimaAtividade, agora);
@@ -102,7 +102,7 @@ void main() {
       await repo.atualizarItem(
         id,
         (i) => i
-            .planejadoPara(SemanaIso(2026, 49), dia: DiaSemana.segunda)
+            .planejadoPara(SemanaIso(2026, 49), dias: const [DiaSemana.segunda])
             .comStatus(Status.concluido, agora),
       );
       await repo.atualizarItem(
@@ -111,7 +111,7 @@ void main() {
       );
       final lido = (await repo.carregar()).item(id);
       expect(lido.semanaPlanejada, isNull);
-      expect(lido.diaSemana, isNull);
+      expect(lido.dias, isEmpty);
       expect(lido.concluidoEm, isNull);
     });
 

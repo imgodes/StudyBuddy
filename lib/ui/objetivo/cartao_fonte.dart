@@ -44,7 +44,7 @@ class _CartaoFonteState extends ConsumerState<CartaoFonte> {
       TipoFonte.artigo => 'Leitura única, com resumo opcional.',
       TipoFonte.projeto => 'Algo que você constrói, dividido em marcos.',
       TipoFonte.curso || TipoFonte.livro =>
-        'Simples: só um dia da semana, sem '
+        'Simples: só os dias da semana, sem '
             '${nomeDosFilhos(fonte).$2}.',
     };
   }
@@ -144,7 +144,7 @@ class _Etiquetas extends StatelessWidget {
     return Wrap(
       spacing: 8,
       children: [
-        if (naSemana) Etiqueta(item.diaSemana?.rotulo ?? 'Nesta semana'),
+        if (naSemana) Etiqueta(textoDosDias(item.dias) ?? 'Nesta semana'),
         MenuDoItem(
           item: item,
           roadmap: planejamento.roadmap,

@@ -21,7 +21,10 @@ class Itens extends Table {
   RealColumn get progressoManual => real().withDefault(const Constant(0))();
   IntColumn get anoPlanejado => integer().nullable()();
   IntColumn get semanaPlanejada => integer().nullable()();
-  TextColumn get diaSemana => textEnum<DiaSemana>().nullable()();
+
+  /// Nome da coluna mantido de quando o item tinha um dia só.
+  TextColumn get diaSemana =>
+      text().nullable().map(const ListaDeDias()).named('dia_semana')();
   TextColumn get nota => text().nullable()();
   TextColumn get links => text().map(const ListaDeTextos())();
   DateTimeColumn get ultimaAtividade => dateTime().nullable()();
@@ -57,6 +60,21 @@ class ListaDeTextos extends TypeConverter<List<String>, String> {
 
   @override
   String toSql(List<String> value) => jsonEncode(value);
+}
+
+/// Dias separados por vírgula, como "segunda,quarta". Um dia só, gravado por
+/// versões antigas, continua valendo. Nomes desconhecidos são ignorados.
+class ListaDeDias extends TypeConverter<List<DiaSemana>, String> {
+  const ListaDeDias();
+
+  @override
+  List<DiaSemana> fromSql(String fromDb) => [
+    for (final nome in fromDb.split(','))
+      ?DiaSemana.values.asNameMap()[nome.trim()],
+  ];
+
+  @override
+  String toSql(List<DiaSemana> value) => value.map((d) => d.name).join(',');
 }
 
 @DriftDatabase(tables: [Itens, Arestas])

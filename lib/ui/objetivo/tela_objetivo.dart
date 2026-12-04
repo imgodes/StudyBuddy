@@ -141,7 +141,7 @@ class _TelaObjetivoState extends ConsumerState<TelaObjetivo> {
               if (selecionada != null) PainelRequisitos(selecionada, roadmap),
               const _Ajuda('Tipos de fonte', [
                 ('Curso', 'módulos e aulas.'),
-                ('Livro', 'capítulos, ou só um dia da semana.'),
+                ('Livro', 'capítulos, ou só os dias da semana.'),
                 ('Artigo', 'leitura única, com resumo opcional.'),
                 (
                   'Projeto',
@@ -152,7 +152,7 @@ class _TelaObjetivoState extends ConsumerState<TelaObjetivo> {
               const _Ajuda(
                 'Quanto detalhe você quer?',
                 [
-                  ('Só a fonte', 'um dia da semana para se dedicar.'),
+                  ('Só a fonte', 'os dias da semana para se dedicar.'),
                   (
                     'Com módulos',
                     'acompanha etapa por etapa, ou tarefas como resumo e post.',

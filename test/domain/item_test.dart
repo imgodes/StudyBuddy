@@ -81,16 +81,32 @@ void main() {
 
   group('plano', () {
     test('planejar não conta como atividade', () {
-      final item = fonte(1, 9).planejadoPara(semana, dia: DiaSemana.quinta);
+      final item = fonte(
+        1,
+        9,
+      ).planejadoPara(semana, dias: const [DiaSemana.quinta]);
       expect(item.semanaPlanejada, semana);
-      expect(item.diaSemana, DiaSemana.quinta);
+      expect(item.dias, [DiaSemana.quinta]);
       expect(item.ultimaAtividade, isNull);
     });
 
+    test('vários dias ficam em ordem e sem repetir', () {
+      final item = fonte(1, 9).planejadoPara(
+        semana,
+        dias: const [DiaSemana.sexta, DiaSemana.segunda, DiaSemana.sexta],
+      );
+      expect(item.dias, [DiaSemana.segunda, DiaSemana.sexta]);
+    });
+
     test('tirar o plano limpa semana e dia', () {
-      final item = fonte(1, 9, semana: semana, dia: DiaSemana.sexta).semPlano();
+      final item = fonte(
+        1,
+        9,
+        semana: semana,
+        dias: const [DiaSemana.sexta],
+      ).semPlano();
       expect(item.semanaPlanejada, isNull);
-      expect(item.diaSemana, isNull);
+      expect(item.dias, isEmpty);
     });
   });
 
@@ -101,7 +117,7 @@ void main() {
       status: Status.emAndamento,
       progresso: 0.4,
       semana: semana,
-      dia: DiaSemana.sexta,
+      dias: const [DiaSemana.terca, DiaSemana.sexta],
       atividade: agora,
       ordem: 3,
     );
@@ -116,7 +132,8 @@ void main() {
     expect((item.nota, item.links.single), ('n', 'l'));
     expect(item.status, Status.emAndamento);
     expect(item.progressoManual, 0.4);
-    expect((item.semanaPlanejada, item.diaSemana), (semana, DiaSemana.sexta));
+    expect(item.semanaPlanejada, semana);
+    expect(item.dias, [DiaSemana.terca, DiaSemana.sexta]);
     expect(item.ultimaAtividade, agora);
     expect(item.ordem, 3);
     expect(() => antes.editado(titulo: 'x'), throwsArgumentError);

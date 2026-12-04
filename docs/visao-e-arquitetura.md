@@ -20,12 +20,12 @@ O app não deve:
 - **Módulo (opcional):** divisão da fonte, como módulo de curso, capítulo de livro, marco de projeto, ou tarefa livre como "criar um resumo" ou "fazer um post no blog".
 - **Microtask (opcional):** nível mais fino, como aula a aula. Serve a quem gosta de acompanhar o detalhe.
 
-Cada fonte e cada módulo pode usar o nível de detalhe que o usuário escolher: só um dia da semana, ou subdivisão. Nada é obrigatório.
+Cada fonte e cada módulo pode usar o nível de detalhe que o usuário escolher: só os dias da semana, ou subdivisão. Nada é obrigatório.
 
 ## 3. Tipos de fonte
 
 - **Curso:** módulos e aulas.
-- **Livro:** capítulos, ou só um dia da semana.
+- **Livro:** capítulos, ou só os dias da semana.
 - **Artigo:** leitura única, com resumo opcional.
 - **Projeto:** algo prático que o usuário constrói, como um blog, um lab ou um programa, dividido em marcos.
 
@@ -43,7 +43,7 @@ Estados derivados do grafo:
 
 ## 5. Regras de comportamento
 
-**Tempo por semana, não por data.** O usuário escolhe os temas da semana e, opcionalmente, um dia da semana para cada item. Não existem prazos em data.
+**Tempo por semana, não por data.** O usuário escolhe os temas da semana e, opcionalmente, um ou mais dias da semana para cada item; o item aparece em cada dia escolhido e conta uma vez na capacidade. Não existem prazos em data.
 
 **Shift right sem punição.** O item guarda só a semana planejada. Se não foi concluído, a interface o mostra na semana atual com a etiqueta neutra "Veio da semana passada". Não existe estado de atrasado e nada é gravado de novo a cada virada de semana.
 

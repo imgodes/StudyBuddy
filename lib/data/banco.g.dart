@@ -104,14 +104,14 @@ class $ItensTable extends Itens with TableInfo<$ItensTable, LinhaItem> {
     requiredDuringInsert: false,
   );
   @override
-  late final GeneratedColumnWithTypeConverter<DiaSemana?, String> diaSemana =
-      GeneratedColumn<String>(
-        'dia_semana',
-        aliasedName,
-        true,
-        type: DriftSqlType.string,
-        requiredDuringInsert: false,
-      ).withConverter<DiaSemana?>($ItensTable.$converterdiaSemanan);
+  late final GeneratedColumnWithTypeConverter<List<DiaSemana>?, String>
+  diaSemana = GeneratedColumn<String>(
+    'dia_semana',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  ).withConverter<List<DiaSemana>?>($ItensTable.$converterdiaSemanan);
   static const VerificationMeta _notaMeta = const VerificationMeta('nota');
   @override
   late final GeneratedColumn<String> nota = GeneratedColumn<String>(
@@ -362,10 +362,10 @@ class $ItensTable extends Itens with TableInfo<$ItensTable, LinhaItem> {
       JsonTypeConverter2.asNullable($convertertipoFonte);
   static JsonTypeConverter2<Status, String, String> $converterstatus =
       const EnumNameConverter<Status>(Status.values);
-  static JsonTypeConverter2<DiaSemana, String, String> $converterdiaSemana =
-      const EnumNameConverter<DiaSemana>(DiaSemana.values);
-  static JsonTypeConverter2<DiaSemana?, String?, String?> $converterdiaSemanan =
-      JsonTypeConverter2.asNullable($converterdiaSemana);
+  static TypeConverter<List<DiaSemana>, String> $converterdiaSemana =
+      const ListaDeDias();
+  static TypeConverter<List<DiaSemana>?, String?> $converterdiaSemanan =
+      NullAwareTypeConverter.wrap($converterdiaSemana);
   static TypeConverter<List<String>, String> $converterlinks =
       const ListaDeTextos();
 }
@@ -380,7 +380,9 @@ class LinhaItem extends DataClass implements Insertable<LinhaItem> {
   final double progressoManual;
   final int? anoPlanejado;
   final int? semanaPlanejada;
-  final DiaSemana? diaSemana;
+
+  /// Nome da coluna mantido de quando o item tinha um dia só.
+  final List<DiaSemana>? diaSemana;
   final String? nota;
   final List<String> links;
   final DateTime? ultimaAtividade;
@@ -507,9 +509,7 @@ class LinhaItem extends DataClass implements Insertable<LinhaItem> {
       progressoManual: serializer.fromJson<double>(json['progressoManual']),
       anoPlanejado: serializer.fromJson<int?>(json['anoPlanejado']),
       semanaPlanejada: serializer.fromJson<int?>(json['semanaPlanejada']),
-      diaSemana: $ItensTable.$converterdiaSemanan.fromJson(
-        serializer.fromJson<String?>(json['diaSemana']),
-      ),
+      diaSemana: serializer.fromJson<List<DiaSemana>?>(json['diaSemana']),
       nota: serializer.fromJson<String?>(json['nota']),
       links: serializer.fromJson<List<String>>(json['links']),
       ultimaAtividade: serializer.fromJson<DateTime?>(json['ultimaAtividade']),
@@ -536,9 +536,7 @@ class LinhaItem extends DataClass implements Insertable<LinhaItem> {
       'progressoManual': serializer.toJson<double>(progressoManual),
       'anoPlanejado': serializer.toJson<int?>(anoPlanejado),
       'semanaPlanejada': serializer.toJson<int?>(semanaPlanejada),
-      'diaSemana': serializer.toJson<String?>(
-        $ItensTable.$converterdiaSemanan.toJson(diaSemana),
-      ),
+      'diaSemana': serializer.toJson<List<DiaSemana>?>(diaSemana),
       'nota': serializer.toJson<String?>(nota),
       'links': serializer.toJson<List<String>>(links),
       'ultimaAtividade': serializer.toJson<DateTime?>(ultimaAtividade),
@@ -557,7 +555,7 @@ class LinhaItem extends DataClass implements Insertable<LinhaItem> {
     double? progressoManual,
     Value<int?> anoPlanejado = const Value.absent(),
     Value<int?> semanaPlanejada = const Value.absent(),
-    Value<DiaSemana?> diaSemana = const Value.absent(),
+    Value<List<DiaSemana>?> diaSemana = const Value.absent(),
     Value<String?> nota = const Value.absent(),
     List<String>? links,
     Value<DateTime?> ultimaAtividade = const Value.absent(),
@@ -685,7 +683,7 @@ class ItensCompanion extends UpdateCompanion<LinhaItem> {
   final Value<double> progressoManual;
   final Value<int?> anoPlanejado;
   final Value<int?> semanaPlanejada;
-  final Value<DiaSemana?> diaSemana;
+  final Value<List<DiaSemana>?> diaSemana;
   final Value<String?> nota;
   final Value<List<String>> links;
   final Value<DateTime?> ultimaAtividade;
@@ -774,7 +772,7 @@ class ItensCompanion extends UpdateCompanion<LinhaItem> {
     Value<double>? progressoManual,
     Value<int?>? anoPlanejado,
     Value<int?>? semanaPlanejada,
-    Value<DiaSemana?>? diaSemana,
+    Value<List<DiaSemana>?>? diaSemana,
     Value<String?>? nota,
     Value<List<String>>? links,
     Value<DateTime?>? ultimaAtividade,
@@ -1202,7 +1200,7 @@ typedef $$ItensTableCreateCompanionBuilder = ItensCompanion Function({
   Value<double> progressoManual,
   Value<int?> anoPlanejado,
   Value<int?> semanaPlanejada,
-  Value<DiaSemana?> diaSemana,
+  Value<List<DiaSemana>?> diaSemana,
   Value<String?> nota,
   required List<String> links,
   Value<DateTime?> ultimaAtividade,
@@ -1219,7 +1217,7 @@ typedef $$ItensTableUpdateCompanionBuilder = ItensCompanion Function({
   Value<double> progressoManual,
   Value<int?> anoPlanejado,
   Value<int?> semanaPlanejada,
-  Value<DiaSemana?> diaSemana,
+  Value<List<DiaSemana>?> diaSemana,
   Value<String?> nota,
   Value<List<String>> links,
   Value<DateTime?> ultimaAtividade,
@@ -1336,11 +1334,11 @@ class $$ItensTableFilterComposer extends Composer<_$Banco, $ItensTable> {
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnWithTypeConverterFilters<DiaSemana?, DiaSemana, String> get diaSemana =>
-      $composableBuilder(
-        column: $table.diaSemana,
-        builder: (column) => ColumnWithTypeConverterFilters(column),
-      );
+  ColumnWithTypeConverterFilters<List<DiaSemana>?, List<DiaSemana>, String>
+  get diaSemana => $composableBuilder(
+    column: $table.diaSemana,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
 
   ColumnFilters<String> get nota => $composableBuilder(
     column: $table.nota,
@@ -1582,7 +1580,7 @@ class $$ItensTableAnnotationComposer extends Composer<_$Banco, $ItensTable> {
     builder: (column) => column,
   );
 
-  GeneratedColumnWithTypeConverter<DiaSemana?, String> get diaSemana =>
+  GeneratedColumnWithTypeConverter<List<DiaSemana>?, String> get diaSemana =>
       $composableBuilder(column: $table.diaSemana, builder: (column) => column);
 
   GeneratedColumn<String> get nota =>
@@ -1719,7 +1717,7 @@ class $$ItensTableTableManager
                 Value<double> progressoManual = const Value.absent(),
                 Value<int?> anoPlanejado = const Value.absent(),
                 Value<int?> semanaPlanejada = const Value.absent(),
-                Value<DiaSemana?> diaSemana = const Value.absent(),
+                Value<List<DiaSemana>?> diaSemana = const Value.absent(),
                 Value<String?> nota = const Value.absent(),
                 Value<List<String>> links = const Value.absent(),
                 Value<DateTime?> ultimaAtividade = const Value.absent(),
@@ -1753,7 +1751,7 @@ class $$ItensTableTableManager
                 Value<double> progressoManual = const Value.absent(),
                 Value<int?> anoPlanejado = const Value.absent(),
                 Value<int?> semanaPlanejada = const Value.absent(),
-                Value<DiaSemana?> diaSemana = const Value.absent(),
+                Value<List<DiaSemana>?> diaSemana = const Value.absent(),
                 Value<String?> nota = const Value.absent(),
                 required List<String> links,
                 Value<DateTime?> ultimaAtividade = const Value.absent(),
