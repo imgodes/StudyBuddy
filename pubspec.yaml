@@ -1,7 +1,7 @@
 name: studybuddy
 description: "Organizador de estudos atemporal para desktop."
 publish_to: 'none'
-version: 0.1.1+3
+version: 0.1.2+4
 
 environment:
   sdk: ^3.14.0
