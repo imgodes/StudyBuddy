@@ -514,6 +514,16 @@ void main() {
     });
   });
 
+  testWidgets('Como usar explica a hierarquia do roadmap', (t) async {
+    final app = await AppDeTeste.abrir(t);
+    await app.clicarEm('Como usar');
+    expect(find.text('Como o roadmap se organiza'), findsOneWidget);
+    for (final nivel in ['Objetivo', 'Fonte', 'Módulo (opcional)']) {
+      expect(find.text(nivel), findsOneWidget);
+    }
+    await app.fechar();
+  });
+
   group('Atualização', () {
     const nova = Lancamento(
       versao: Versao(0, 2, 0),

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'ajuda/tela_ajuda.dart';
 import 'componentes.dart';
 import 'dialogos.dart';
 import 'estado/atualizacao.dart';
@@ -36,6 +37,7 @@ class Casca extends ConsumerWidget {
               id: id,
               fonteInicial: fonte,
             ),
+            VerAjuda() => const TelaAjuda(),
             VerRetomar() => _TelaRetomar(p.retomar.isEmpty, [
               for (final item in p.retomar)
                 CartaoRetomar(item, planejamento: p, semana: p.atual),
@@ -97,41 +99,58 @@ class _Lateral extends ConsumerWidget {
         color: Cores.lateral,
         border: Border(right: BorderSide(color: Cores.borda)),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 4,
-        children: [
-          const Padding(
-            padding: EdgeInsets.only(left: 8, bottom: 20),
-            child: Text(
-              'StudyBuddy',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+      // Rola quando a janela é baixa demais para o menu inteiro.
+      child: CustomScrollView(
+        slivers: [
+          SliverFillRemaining(
+            hasScrollBody: false,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 4,
+              children: [
+                const Padding(
+                  padding: EdgeInsets.only(left: 8, bottom: 20),
+                  child: Text(
+                    'StudyBuddy',
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+                  ),
+                ),
+                link('Semana', const VerSemana(), ativo: destino is VerSemana),
+                link(
+                  'Roadmap',
+                  const VerRoadmap(),
+                  ativo: destino is VerRoadmap,
+                ),
+                link(
+                  'Objetivos',
+                  const VerObjetivos(),
+                  ativo: destino is VerObjetivos || destino is VerObjetivo,
+                ),
+                link(
+                  'Retomar',
+                  const VerRetomar(),
+                  ativo: destino is VerRetomar,
+                ),
+                link('Como usar', const VerAjuda(), ativo: destino is VerAjuda),
+                const Spacer(),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Cores.fundo,
+                    border: Border.all(color: Cores.borda),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: const Text(
+                    'Sem sequência para manter. Pausas fazem parte do caminho, e o '
+                    'roadmap espera por você.',
+                    style: Textos.suave,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                const _Versao(),
+              ],
             ),
           ),
-          link('Semana', const VerSemana(), ativo: destino is VerSemana),
-          link('Roadmap', const VerRoadmap(), ativo: destino is VerRoadmap),
-          link(
-            'Objetivos',
-            const VerObjetivos(),
-            ativo: destino is VerObjetivos || destino is VerObjetivo,
-          ),
-          link('Retomar', const VerRetomar(), ativo: destino is VerRetomar),
-          const Spacer(),
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: Cores.fundo,
-              border: Border.all(color: Cores.borda),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: const Text(
-              'Sem sequência para manter. Pausas fazem parte do caminho, e o '
-              'roadmap espera por você.',
-              style: Textos.suave,
-            ),
-          ),
-          const SizedBox(height: 12),
-          const _Versao(),
         ],
       ),
     );

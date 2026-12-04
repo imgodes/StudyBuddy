@@ -29,6 +29,10 @@ final class VerRetomar extends Destino {
   const VerRetomar();
 }
 
+final class VerAjuda extends Destino {
+  const VerAjuda();
+}
+
 final navegacaoProvider = NotifierProvider<Navegacao, Destino>(Navegacao.new);
 
 class Navegacao extends Notifier<Destino> {
