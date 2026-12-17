@@ -16,7 +16,7 @@ class PintorLigacoes extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final fundo = Paint()..color = Cores.trilha;
+    final fundo = Paint()..color = Cores.faixa;
     for (final trilha in layout.trilhas) {
       canvas.drawRRect(
         RRect.fromRectAndRadius(trilha.area, const Radius.circular(12)),
@@ -75,7 +75,7 @@ class PintorLigacoes extends CustomPainter {
       final origem = (a + b) / 2 - Offset(texto.width / 2, texto.height / 2);
       canvas.drawRect(
         (origem & texto.size).inflate(3),
-        Paint()..color = Cores.trilha,
+        Paint()..color = Cores.faixa,
       );
       texto.paint(canvas, origem);
     }

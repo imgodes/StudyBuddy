@@ -51,50 +51,162 @@ class Casca extends ConsumerWidget {
             ),
           ),
         );
+    final emPausa = ref.watch(planejamentoProvider).value?.retomar.length ?? 0;
     return Scaffold(
-      body: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _Lateral(destino),
-          Expanded(child: tela),
-        ],
+      body: LayoutBuilder(
+        builder: (context, espaco) => Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _Lateral(
+              destino,
+              emPausa: emPausa,
+              compacta: espaco.maxWidth < larguraDaLateralCompleta,
+            ),
+            Expanded(child: tela),
+          ],
+        ),
       ),
     );
   }
 }
 
+/// Abaixo disso o menu lateral mostra só os ícones.
+const larguraDaLateralCompleta = 900.0;
+
 class _Lateral extends ConsumerWidget {
-  const _Lateral(this.destino);
+  const _Lateral(this.destino, {required this.emPausa, required this.compacta});
 
   final Destino destino;
+  final int emPausa;
+  final bool compacta;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    Widget link(String texto, Destino alvo, {required bool ativo}) => Semantics(
-      selected: ativo,
-      child: TextButton(
-        style: TextButton.styleFrom(
-          minimumSize: const Size.fromHeight(44),
-          alignment: Alignment.centerLeft,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          foregroundColor: ativo ? Cores.verdeEscuro : Cores.texto,
-          backgroundColor: ativo ? Cores.cartao : null,
-          side: ativo ? const BorderSide(color: Cores.borda) : null,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-        ),
-        onPressed: () => ref.read(navegacaoProvider.notifier).ir(alvo),
-        child: Text(
-          texto,
-          style: TextStyle(
-            fontWeight: ativo ? FontWeight.w600 : FontWeight.w400,
-          ),
-        ),
+    final navegacao = ref.read(navegacaoProvider.notifier);
+    final links = [
+      (
+        'Semana',
+        Icons.calendar_today_outlined,
+        const VerSemana(),
+        destino is VerSemana,
+        0,
+      ),
+      (
+        'Roadmap',
+        Icons.account_tree_outlined,
+        const VerRoadmap(),
+        destino is VerRoadmap,
+        0,
+      ),
+      (
+        'Objetivos',
+        Icons.flag_outlined,
+        const VerObjetivos(),
+        destino is VerObjetivos || destino is VerObjetivo,
+        0,
+      ),
+      (
+        'Retomar',
+        Icons.pause_circle_outline,
+        const VerRetomar(),
+        destino is VerRetomar,
+        emPausa,
+      ),
+    ];
+    const marca = DecoratedBox(
+      decoration: BoxDecoration(
+        color: Cores.verde,
+        borderRadius: BorderRadius.all(Radius.circular(9)),
+      ),
+      child: SizedBox.square(
+        dimension: 32,
+        child: Icon(Icons.menu_book_outlined, size: 18, color: Colors.white),
       ),
     );
 
+    Widget link(
+      String texto,
+      IconData icone,
+      Destino alvo, {
+      required bool ativo,
+      int contagem = 0,
+    }) {
+      final cor = ativo ? Cores.textoAtivo : Cores.textoMedio;
+      final estilo = TextButton.styleFrom(
+        foregroundColor: cor,
+        backgroundColor: compacta ? null : (ativo ? Cores.verdeClaro : null),
+        minimumSize: compacta ? const Size(72, 56) : const Size.fromHeight(44),
+        padding: compacta
+            ? const EdgeInsets.symmetric(vertical: 4)
+            : const EdgeInsets.symmetric(horizontal: 16),
+        alignment: compacta ? Alignment.center : Alignment.centerLeft,
+        shape: compacta
+            ? RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))
+            : const StadiumBorder(),
+      );
+      final rotulo = Text(
+        texto,
+        style: TextStyle(
+          fontSize: compacta ? 12 : 14,
+          fontWeight: ativo ? FontWeight.w600 : FontWeight.w400,
+          color: compacta ? Cores.texto : cor,
+        ),
+      );
+      return Semantics(
+        selected: ativo,
+        child: TextButton(
+          style: estilo,
+          onPressed: () => navegacao.ir(alvo),
+          child: compacta
+              ? Column(
+                  spacing: 4,
+                  children: [
+                    AnimatedContainer(
+                      duration: const Duration(milliseconds: 200),
+                      width: 56,
+                      height: 32,
+                      decoration: ShapeDecoration(
+                        color: ativo ? Cores.verdeClaro : null,
+                        shape: const StadiumBorder(),
+                      ),
+                      child: Icon(icone, size: 20, color: cor),
+                    ),
+                    rotulo,
+                  ],
+                )
+              : Row(
+                  spacing: 12,
+                  children: [
+                    Icon(icone, size: 20, color: cor),
+                    Expanded(child: rotulo),
+                    if (contagem > 0)
+                      Text('$contagem', style: const TextStyle(fontSize: 12)),
+                  ],
+                ),
+        ),
+      );
+    }
+
+    final ajuda = compacta
+        ? IconButton(
+            tooltip: 'Como usar',
+            isSelected: destino is VerAjuda,
+            onPressed: () => navegacao.ir(const VerAjuda()),
+            icon: const Icon(Icons.help_outline),
+          )
+        : link(
+            'Como usar',
+            Icons.help_outline,
+            const VerAjuda(),
+            ativo: destino is VerAjuda,
+          );
+
     return Container(
-      width: 232,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+      width: compacta ? 88 : 220,
+      padding: EdgeInsets.symmetric(
+        horizontal: compacta ? 8 : 12,
+        vertical: 20,
+      ),
       decoration: const BoxDecoration(
         color: Cores.lateral,
         border: Border(right: BorderSide(color: Cores.borda)),
@@ -105,49 +217,36 @@ class _Lateral extends ConsumerWidget {
           SliverFillRemaining(
             hasScrollBody: false,
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: 4,
+              crossAxisAlignment: compacta
+                  ? CrossAxisAlignment.center
+                  : CrossAxisAlignment.stretch,
+              spacing: compacta ? 8 : 4,
               children: [
-                const Padding(
-                  padding: EdgeInsets.only(left: 8, bottom: 20),
-                  child: Text(
-                    'StudyBuddy',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
-                  ),
+                Padding(
+                  padding: compacta
+                      ? const EdgeInsets.only(bottom: 12)
+                      : const EdgeInsets.fromLTRB(12, 4, 12, 20),
+                  child: compacta
+                      ? const Tooltip(message: 'StudyBuddy', child: marca)
+                      : const Row(
+                          spacing: 10,
+                          children: [
+                            marca,
+                            Text(
+                              'StudyBuddy',
+                              style: TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
+                        ),
                 ),
-                link('Semana', const VerSemana(), ativo: destino is VerSemana),
-                link(
-                  'Roadmap',
-                  const VerRoadmap(),
-                  ativo: destino is VerRoadmap,
-                ),
-                link(
-                  'Objetivos',
-                  const VerObjetivos(),
-                  ativo: destino is VerObjetivos || destino is VerObjetivo,
-                ),
-                link(
-                  'Retomar',
-                  const VerRetomar(),
-                  ativo: destino is VerRetomar,
-                ),
-                link('Como usar', const VerAjuda(), ativo: destino is VerAjuda),
+                for (final (texto, icone, alvo, ativo, contagem) in links)
+                  link(texto, icone, alvo, ativo: ativo, contagem: contagem),
                 const Spacer(),
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: Cores.fundo,
-                    border: Border.all(color: Cores.borda),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: const Text(
-                    'Sem sequência para manter. Pausas fazem parte do caminho, e o '
-                    'roadmap espera por você.',
-                    style: Textos.suave,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                const _Versao(),
+                ajuda,
+                _Versao(compacta: compacta),
               ],
             ),
           ),
@@ -159,30 +258,48 @@ class _Lateral extends ConsumerWidget {
 
 /// Versão instalada e o que há de novo nos Releases.
 class _Versao extends ConsumerWidget {
-  const _Versao();
+  const _Versao({required this.compacta});
+
+  /// No menu estreito, só aparece quando há versão nova.
+  final bool compacta;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final versao = ref.watch(versaoDoAppProvider);
     final estado = ref.watch(atualizacaoProvider);
     final acoes = ref.read(atualizacaoProvider.notifier);
+    if (compacta) {
+      return switch (estado) {
+        Disponivel(:final lancamento) => IconButton.filled(
+          tooltip: 'Atualizar para a versão ${lancamento.versao}',
+          onPressed: () => acoes.instalar(lancamento),
+          icon: const Icon(Icons.system_update_alt),
+        ),
+        Instalando() => const SizedBox(
+          width: 48,
+          child: LinearProgressIndicator(),
+        ),
+        _ => const SizedBox.shrink(),
+      };
+    }
     if (versao == null) {
       return const Padding(
-        padding: EdgeInsets.only(left: 8),
-        child: Text('Versão de desenvolvimento', style: Textos.suave),
+        padding: EdgeInsets.only(left: 16, top: 4),
+        child: Text('Versão de desenvolvimento', style: Textos.legenda),
       );
     }
 
     Widget verificar({String rotulo = 'Verificar atualizações'}) => TextButton(
       style: TextButton.styleFrom(
         alignment: Alignment.centerLeft,
-        padding: const EdgeInsets.symmetric(horizontal: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        foregroundColor: Cores.verde,
       ),
       onPressed: estado is Verificando ? null : acoes.verificar,
       child: Text(rotulo),
     );
-    Widget texto(String t, {TextStyle estilo = Textos.suave}) => Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8),
+    Widget texto(String t, {TextStyle estilo = Textos.legenda}) => Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Text(t, style: estilo),
     );
 

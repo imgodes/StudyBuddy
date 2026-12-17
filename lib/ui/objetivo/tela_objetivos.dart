@@ -39,7 +39,7 @@ class TelaObjetivos extends ConsumerWidget {
         Material(
           color: Cores.cartao,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(14),
             side: const BorderSide(color: Cores.borda),
           ),
           clipBehavior: Clip.antiAlias,
@@ -79,9 +79,10 @@ class TelaObjetivos extends ConsumerWidget {
         spacing: 8,
         runSpacing: 8,
         children: [
-          BotaoTracejado(
-            '+ Novo objetivo',
-            aoClicar: () => _novo(context, ref),
+          FilledButton.icon(
+            onPressed: () => _novo(context, ref),
+            icon: const Icon(Icons.add, size: 18),
+            label: const Text('Novo objetivo'),
           ),
           const BotaoMarkdown(),
         ],

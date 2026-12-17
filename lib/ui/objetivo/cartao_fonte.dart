@@ -49,6 +49,17 @@ class _CartaoFonteState extends ConsumerState<CartaoFonte> {
     };
   }
 
+  /// Uma linha para a fonte fechada: contagem, ou o que falta para liberar.
+  String get _resumo {
+    final fonte = widget.fonte;
+    final pendentes = _roadmap.requisitosPendentes(fonte.id);
+    if (pendentes.isNotEmpty) {
+      return 'Falta concluir: ${pendentes.map((i) => i.titulo).join(', ')}';
+    }
+    return textoDaContagem(_roadmap, fonte.id) ??
+        porcentagem(_roadmap.progresso(fonte.id));
+  }
+
   Future<void> _adicionarModulo() async {
     final titulo = await pedirTitulo(
       context,
@@ -70,28 +81,55 @@ class _CartaoFonteState extends ConsumerState<CartaoFonte> {
       onPressed: _adicionarModulo,
       child: Text('Adicionar $um'),
     );
+    final cabecalho = Row(
+      spacing: 12,
+      children: [
+        EtiquetaDeTipo(fonte.tipoFonte!),
+        Expanded(
+          child: Text(
+            fonte.titulo,
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+          ),
+        ),
+        _Etiquetas(fonte, widget.planejamento),
+        Icon(
+          widget.selecionada ? Icons.expand_less : Icons.expand_more,
+          color: Cores.textoMedio,
+        ),
+      ],
+    );
+    // Só a fonte escolhida abre; as outras mostram uma linha só.
+    if (!widget.selecionada) {
+      return Material(
+        color: Cores.cartao,
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: const BorderSide(color: Cores.borda),
+        ),
+        child: InkWell(
+          onTap: widget.aoSelecionar,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 4,
+              children: [
+                cabecalho,
+                Text(_resumo, style: Textos.legenda),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: widget.aoSelecionar,
       child: Cartao(
-        selecionado: widget.selecionada,
+        selecionado: true,
         filhos: [
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              EtiquetaDeTipo(fonte.tipoFonte!),
-              Text(
-                fonte.titulo,
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              _Etiquetas(fonte, widget.planejamento),
-            ],
-          ),
+          cabecalho,
           if (modulos.isNotEmpty)
             Text(_descricao, style: Textos.suave)
           else
@@ -180,9 +218,9 @@ class _Modulo extends ConsumerWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: emAndamento ? null : Cores.fundo,
+        color: emAndamento ? null : Cores.realce,
         border: emAndamento ? Border.all(color: Cores.verde, width: 2) : null,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(12),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

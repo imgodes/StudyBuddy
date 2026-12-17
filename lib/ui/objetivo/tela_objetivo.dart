@@ -120,52 +120,13 @@ class _TelaObjetivoState extends ConsumerState<TelaObjetivo> {
                     aoSelecionar: () => setState(() => _selecionada = fonte.id),
                   ),
                 ),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  const Text('Adicionar fonte:', style: Textos.forte),
-                  for (final tipo in TipoFonte.values)
-                    BotaoTracejado(
-                      tipo.rotulo,
-                      aoClicar: () => _adicionar(tipo),
-                    ),
-                ],
-              ),
+              _AdicionarFonte(aoEscolher: _adicionar),
             ],
           ),
           lado: Column(
             spacing: 16,
             children: [
               if (selecionada != null) PainelRequisitos(selecionada, roadmap),
-              const _Ajuda('Tipos de fonte', [
-                ('Curso', 'módulos e aulas.'),
-                ('Livro', 'capítulos, ou só os dias da semana.'),
-                ('Artigo', 'leitura única, com resumo opcional.'),
-                (
-                  'Projeto',
-                  'algo prático que você constrói, como um blog, um lab ou um '
-                      'programa, dividido em marcos.',
-                ),
-              ]),
-              const _Ajuda(
-                'Quanto detalhe você quer?',
-                [
-                  ('Só a fonte', 'os dias da semana para se dedicar.'),
-                  (
-                    'Com módulos',
-                    'acompanha etapa por etapa, ou tarefas como resumo e post.',
-                  ),
-                  (
-                    'Com microtasks',
-                    'aula a aula, para quem gosta de ver o detalhe.',
-                  ),
-                ],
-                texto:
-                    'Cada fonte tem o nível que você escolher. Nada é '
-                    'obrigatório.',
-              ),
             ],
           ),
         ),
@@ -174,28 +135,42 @@ class _TelaObjetivoState extends ConsumerState<TelaObjetivo> {
   }
 }
 
-class _Ajuda extends StatelessWidget {
-  const _Ajuda(this.titulo, this.linhas, {this.texto});
+/// Um botão só, com um menu que explica cada tipo de fonte.
+class _AdicionarFonte extends StatelessWidget {
+  const _AdicionarFonte({required this.aoEscolher});
 
-  final String titulo;
-  final String? texto;
-  final List<(String, String)> linhas;
+  final ValueChanged<TipoFonte> aoEscolher;
+
+  static String _explicacao(TipoFonte tipo) => switch (tipo) {
+    TipoFonte.curso => 'Módulos e aulas',
+    TipoFonte.livro => 'Capítulos, ou só os dias da semana',
+    TipoFonte.artigo => 'Leitura única, com resumo opcional',
+    TipoFonte.projeto => 'Algo prático que você constrói, em marcos',
+  };
 
   @override
-  Widget build(BuildContext context) => Cartao(
-    filhos: [
-      Text(titulo, style: Textos.forte),
-      if (texto case final texto?) Text(texto, style: Textos.suave),
-      for (final (nome, explicacao) in linhas)
-        Text.rich(
-          style: Textos.pequeno,
-          TextSpan(
-            children: [
-              TextSpan(text: '$nome: ', style: Textos.forte),
-              TextSpan(text: explicacao),
-            ],
+  Widget build(BuildContext context) => MenuAnchor(
+    menuChildren: [
+      for (final tipo in TipoFonte.values)
+        MenuItemButton(
+          onPressed: () => aoEscolher(tipo),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(tipo.rotulo, style: Textos.medio),
+                Text(_explicacao(tipo), style: Textos.legenda),
+              ],
+            ),
           ),
         ),
     ],
+    builder: (context, menu, _) => OutlinedButton.icon(
+      onPressed: () => menu.isOpen ? menu.close() : menu.open(),
+      iconAlignment: IconAlignment.end,
+      icon: const Icon(Icons.expand_more, size: 18),
+      label: const Text('Adicionar fonte'),
+    ),
   );
 }

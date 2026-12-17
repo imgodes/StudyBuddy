@@ -39,24 +39,30 @@ void main() {
   group('Semana', () {
     telas('mostra os dias, a capacidade e as sugestões', (app) async {
       expect(find.text('Esta semana'), findsOneWidget);
-      expect(
-        find.textContaining('30 nov a 6 dez. Você escolheu 4 itens.'),
-        findsOneWidget,
-      );
+      expect(find.text('30 nov a 6 dez'), findsOneWidget);
       expect(find.text('Seg 30'), findsOneWidget);
       expect(find.text('Livre'), findsNWidgets(2));
       expect(find.text('Descanso'), findsOneWidget);
       expect(find.text('Veio da semana passada'), findsOneWidget);
-      expect(find.textContaining('4 de 5 itens sugeridos'), findsOneWidget);
+      expect(find.textContaining('4 de 5 itens.'), findsOneWidget);
       expect(
-        find.textContaining('há 6 semanas. Seu progresso está salvo: 3 de 8'),
+        find.textContaining('3 de 8 módulos · em pausa há 6 semanas'),
         findsOneWidget,
       );
     });
 
     telas('adicionar um disponível atualiza a capacidade', (app) async {
-      await app.clicar(find.text('Adicionar').first);
-      expect(find.textContaining('5 de 5 itens sugeridos'), findsOneWidget);
+      await app.clicar(
+        find
+            .byWidgetPredicate(
+              (w) =>
+                  w is IconButton &&
+                  (w.tooltip ?? '').startsWith('Adicionar ') &&
+                  w.tooltip!.endsWith(' a esta semana'),
+            )
+            .first,
+      );
+      expect(find.textContaining('5 de 5 itens.'), findsOneWidget);
       expect(find.text('Sem dia'), findsOneWidget);
     });
 
@@ -101,11 +107,11 @@ void main() {
     });
 
     telas('navega entre semanas e volta', (app) async {
-      await app.clicarEm('Próxima');
+      await app.clicar(find.byTooltip('Próxima semana'));
       expect(find.text('Semana de 7 a 13 dez'), findsOneWidget);
       expect(find.textContaining('0 de 5'), findsOneWidget);
       await app.clicarEm('Voltar para esta semana');
-      await app.clicarEm('Semana anterior');
+      await app.clicar(find.byTooltip('Semana anterior'));
       expect(find.text('Planejar semana'), findsNothing);
       expect(find.text('Computer Systems'), findsOneWidget);
     });
@@ -152,10 +158,8 @@ void main() {
     telas('selecionar, planejar e abrir', (app) async {
       await app.clicarEm('Roadmap');
       await app.clicarEm('Memória');
-      expect(
-        find.textContaining('Requisito de Análise de memória.'),
-        findsOneWidget,
-      );
+      expect(find.text('Libera depois'), findsOneWidget);
+      expect(find.text('Análise de memória'), findsWidgets);
       await app.clicarEm('Planejar para esta semana');
       await app.clicarEm('Ter 1');
       await app.clicarEm('Planejar');
@@ -167,7 +171,7 @@ void main() {
 
     telas('novo campo entra como trilha nova', (app) async {
       await app.clicarEm('Roadmap');
-      await app.clicarEm('+ Novo campo de estudo');
+      await app.clicarEm('Novo campo');
       await app.t.enterText(find.byType(TextField), 'Cloud');
       await app.t.pump();
       await app.clicarEm('Adicionar');
@@ -204,6 +208,7 @@ void main() {
 
       await app.clicarEm('Objetivos');
       await app.clicarEm('Pentest');
+      await app.clicarEm('Adicionar fonte');
       await app.clicarEm('Livro');
       await preencher('The Hacker Playbook');
       final fonte = await app.item('The Hacker Playbook');
@@ -310,7 +315,7 @@ void main() {
 
     telas('criar objetivo abre a tela dele', (app) async {
       await app.clicarEm('Objetivos');
-      await app.clicarEm('+ Novo objetivo');
+      await app.clicarEm('Novo objetivo');
       await app.t.enterText(find.byType(TextField), 'Cloud');
       await app.t.pump();
       await app.clicarEm('Adicionar');
@@ -385,7 +390,7 @@ void main() {
       await app.clicar(find.byTooltip('Opções de Computer Systems'));
       await app.clicarEm('Excluir');
       await app.clicarEm('Excluir');
-      expect(find.textContaining('3 de 5 itens sugeridos'), findsOneWidget);
+      expect(find.textContaining('3 de 5 itens.'), findsOneWidget);
     });
 
     telas('ligações podem ser feitas e desfeitas pelo roadmap', (app) async {
@@ -422,7 +427,7 @@ void main() {
 
     telas('mostra a prévia, avisa e importa', (app) async {
       await app.clicarEm('Roadmap');
-      await app.clicarEm('Importar ou exportar');
+      await app.clicar(find.byTooltip('Importar ou exportar'));
       await app.clicarEm('Importar Markdown');
       final importar = find.widgetWithText(FilledButton, 'Importar');
       expect(app.t.widget<FilledButton>(importar).onPressed, isNull);
@@ -448,7 +453,7 @@ void main() {
 
     telas('conta as ligações e avisa o caminho que não existe', (app) async {
       await app.clicarEm('Roadmap');
-      await app.clicarEm('Importar ou exportar');
+      await app.clicar(find.byTooltip('Importar ou exportar'));
       await app.clicarEm('Importar Markdown');
       await app.t.enterText(
         find.byType(TextField),
@@ -470,7 +475,7 @@ void main() {
 
     telas('pelo objetivos, e o repetido não é importado de novo', (app) async {
       await app.clicarEm('Objetivos');
-      await app.clicarEm('Importar ou exportar');
+      await app.clicar(find.byTooltip('Importar ou exportar'));
       await app.clicarEm('Importar Markdown');
       await app.t.enterText(
         find.byType(TextField),
@@ -505,7 +510,7 @@ void main() {
       );
 
       await app.clicarEm('Roadmap');
-      await app.clicarEm('Importar ou exportar');
+      await app.clicar(find.byTooltip('Importar ou exportar'));
       await app.clicarEm('Exportar Markdown');
       final roadmap = ProviderScope.containerOf(
         app.t.element(find.byType(AlertDialog)),
@@ -523,7 +528,7 @@ void main() {
 
     telas('também pela tela de objetivos', (app) async {
       await app.clicarEm('Objetivos');
-      await app.clicarEm('Importar ou exportar');
+      await app.clicar(find.byTooltip('Importar ou exportar'));
       await app.clicarEm('Exportar Markdown');
       expect(find.textContaining('# Lowlevel'), findsOneWidget);
       await app.clicarEm('Fechar');
@@ -606,13 +611,13 @@ void main() {
     await app.clicarEm('Lowlevel');
     expect(t.takeException(), isNull);
     await app.clicar(find.widgetWithText(TextButton, 'Roadmap'));
-    await app.clicarEm('Importar ou exportar');
+    await app.clicar(find.byTooltip('Importar ou exportar'));
     await app.clicarEm('Importar Markdown');
     await t.enterText(find.byType(TextField), 'x\n' * 30);
     await t.pump();
     expect(t.takeException(), isNull, reason: 'importar');
     await app.clicarEm('Cancelar');
-    await app.clicarEm('Importar ou exportar');
+    await app.clicar(find.byTooltip('Importar ou exportar'));
     await app.clicarEm('Exportar Markdown');
     expect(t.takeException(), isNull, reason: 'exportar');
     await app.fechar();

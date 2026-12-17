@@ -102,9 +102,14 @@ class BotaoMarkdown extends StatelessWidget {
         child: const Text('Exportar Markdown'),
       ),
     ],
-    builder: (context, menu, _) => OutlinedButton(
+    builder: (context, menu, _) => IconButton.outlined(
+      tooltip: 'Importar ou exportar',
+      style: IconButton.styleFrom(
+        minimumSize: const Size.square(44),
+        side: const BorderSide(color: Cores.bordaForte),
+      ),
       onPressed: () => menu.isOpen ? menu.close() : menu.open(),
-      child: const Text('Importar ou exportar'),
+      icon: const Icon(Icons.more_horiz),
     ),
   );
 }

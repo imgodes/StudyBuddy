@@ -56,73 +56,103 @@ class _TelaRoadmapState extends ConsumerState<TelaRoadmap> {
             .map((n) => n.item)
             .where((i) => p.roadmap.estado(i.id) == Estado.emAndamento)
             .firstOrNull;
+    final campos = p.roadmap.objetivos.length;
+    final arvore = Scrollbar(
+      controller: _vertical,
+      child: SingleChildScrollView(
+        controller: _vertical,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 20,
+          children: [
+            const _Legenda(),
+            if (p.roadmap.objetivos.isEmpty)
+              const Text('Nenhum campo ainda. Crie o primeiro quando quiser.'),
+            Scrollbar(
+              controller: _horizontal,
+              child: SingleChildScrollView(
+                controller: _horizontal,
+                scrollDirection: Axis.horizontal,
+                child: _Arvore(
+                  layout,
+                  p,
+                  selecionado: selecionado?.id,
+                  aoSelecionar: (id) => setState(() => _selecionado = id),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 32),
+      padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 28),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: 20,
         children: [
           Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
             spacing: 16,
             children: [
               Expanded(
-                child: Cabecalho(
-                  'Roadmap',
-                  texto:
-                      'Todos os seus campos de estudo e quanto você avançou: '
-                      '${porcentagem(p.roadmap.progressoGeral)}. Um novo campo '
-                      'entra aqui sem bagunçar o resto.',
-                ),
-              ),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                alignment: WrapAlignment.end,
-                children: [
-                  const BotaoMarkdown(),
-                  BotaoTracejado(
-                    '+ Novo campo de estudo',
-                    aoClicar: _novoCampo,
-                  ),
-                ],
-              ),
-            ],
-          ),
-          Expanded(
-            child: Scrollbar(
-              controller: _vertical,
-              child: SingleChildScrollView(
-                controller: _vertical,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
-                  spacing: 20,
+                  spacing: 8,
                   children: [
-                    const _Legenda(),
-                    if (p.roadmap.objetivos.isEmpty)
-                      const Text(
-                        'Nenhum campo ainda. Crie o primeiro quando quiser.',
-                      ),
-                    Scrollbar(
-                      controller: _horizontal,
-                      child: SingleChildScrollView(
-                        controller: _horizontal,
-                        scrollDirection: Axis.horizontal,
-                        child: _Arvore(
-                          layout,
-                          p,
-                          selecionado: selecionado?.id,
-                          aoSelecionar: (id) =>
-                              setState(() => _selecionado = id),
+                    const Cabecalho('Roadmap'),
+                    Row(
+                      spacing: 12,
+                      children: [
+                        SizedBox(
+                          width: 160,
+                          child: BarraDeProgresso(p.roadmap.progressoGeral),
                         ),
-                      ),
+                        Flexible(
+                          child: Text(
+                            '${porcentagem(p.roadmap.progressoGeral)} de tudo '
+                            'concluído · '
+                            '${quantidade(campos, 'campo', 'campos')}',
+                            style: const TextStyle(color: Cores.textoMedio),
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
               ),
+              FilledButton.icon(
+                onPressed: _novoCampo,
+                icon: const Icon(Icons.add, size: 18),
+                label: const Text('Novo campo'),
+              ),
+              const BotaoMarkdown(),
+            ],
+          ),
+          Expanded(
+            child: LayoutBuilder(
+              builder: (context, espaco) => espaco.maxWidth >= 900
+                  ? Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: 24,
+                      children: [
+                        Expanded(child: arvore),
+                        if (selecionado != null)
+                          SizedBox(
+                            width: 300,
+                            child: _DetalheLateral(selecionado, p),
+                          ),
+                      ],
+                    )
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: 16,
+                      children: [
+                        Expanded(child: arvore),
+                        if (selecionado != null) _Detalhe(selecionado, p),
+                      ],
+                    ),
             ),
           ),
-          if (selecionado != null) _Detalhe(selecionado, p),
         ],
       ),
     );
@@ -133,24 +163,10 @@ class _Legenda extends StatelessWidget {
   const _Legenda();
 
   @override
-  Widget build(BuildContext context) => Wrap(
-    spacing: 16,
-    runSpacing: 8,
-    crossAxisAlignment: WrapCrossAlignment.center,
-    children: [
-      for (final estado in Estado.values)
-        _Moldura(
-          estado,
-          raio: 999,
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-          child: Text(estado.rotulo, style: Textos.pequeno),
-        ),
-      const Text(
-        'Seta: requisito. Linha tracejada: relacionado, pode ser feito a '
-        'qualquer momento.',
-        style: Textos.pequeno,
-      ),
-    ],
+  Widget build(BuildContext context) => const Text(
+    'A seta mostra o que vem antes. Linha tracejada: relacionado, sem ordem. '
+    'Contorno tracejado: falta concluir um requisito.',
+    style: Textos.legenda,
   );
 }
 
@@ -171,10 +187,10 @@ class _Moldura extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (fundo, borda, espessura) = switch (estado) {
-      Estado.concluido => (Cores.verdeClaro, Cores.verde, 1.0),
+      Estado.concluido => (Cores.lateral, Cores.borda, 1.0),
       Estado.emAndamento => (Cores.cartao, Cores.verde, 2.0),
-      Estado.emPausa => (Cores.pausa, Cores.bordaPausa, 1.0),
-      Estado.disponivel => (Cores.cartao, Cores.bordaForte, 1.0),
+      Estado.emPausa => (Cores.cartao, Cores.bordaPausa, 1.0),
+      Estado.disponivel => (Cores.cartao, Cores.borda, 1.0),
       Estado.bloqueado => (Cores.bloqueado, Cores.bordaBloqueado, 0.0),
     };
     final conteudo = Container(
@@ -314,7 +330,7 @@ class _CartaoDoNo extends StatelessWidget {
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(12),
           boxShadow: selecionado
-              ? const [BoxShadow(color: Cores.bordaForte, spreadRadius: 3)]
+              ? const [BoxShadow(color: Color(0x66066B5B), spreadRadius: 3)]
               : null,
         ),
         child: _Moldura(
@@ -340,10 +356,13 @@ class _CartaoDoNo extends StatelessWidget {
                     ),
                     Text(
                       _texto(estado),
-                      style: Textos.pequeno.copyWith(
-                        color: estado == Estado.emPausa
-                            ? Cores.textoPausa
-                            : Cores.textoMedio,
+                      style: Textos.legenda.copyWith(
+                        color: switch (estado) {
+                          Estado.emPausa => Cores.textoPausa,
+                          Estado.concluido => Cores.textoConcluido,
+                          Estado.emAndamento => Cores.textoAtivo,
+                          _ => Cores.textoMedio,
+                        },
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -471,6 +490,116 @@ class _DialogoLigacoes extends ConsumerWidget {
           child: const Text('Pronto'),
         ),
       ],
+    );
+  }
+}
+
+/// Painel à direita com o item escolhido, as ligações e o que fazer.
+class _DetalheLateral extends ConsumerWidget {
+  const _DetalheLateral(this.item, this.planejamento);
+
+  final Item item;
+  final Planejamento planejamento;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final roadmap = planejamento.roadmap;
+    final estado = roadmap.estado(item.id);
+    final contagem = textoDaContagem(roadmap, item.id);
+    final naSemana = planejamento
+        .itensDa(planejamento.atual)
+        .any((i) => i.item.id == item.id);
+    Widget grupo(String rotulo, List<Item> itens) => Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 2,
+      children: [
+        Text(rotulo, style: Textos.legenda),
+        Text(itens.map((i) => i.titulo).join(', ')),
+      ],
+    );
+    final antes = roadmap.requisitos(item.id);
+    final depois = roadmap.dependentes(item.id);
+    final relacionados = roadmap.relacionados(item.id);
+    return SingleChildScrollView(
+      child: Cartao(
+        filhos: [
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 2,
+            children: [
+              Text(caminho(roadmap, item), style: Textos.legenda),
+              Text(
+                item.titulo,
+                style: const TextStyle(
+                  fontSize: 20,
+                  height: 26 / 20,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+          MenuDoItem(
+            item: item,
+            roadmap: roadmap,
+            semana: planejamento.atual,
+            etiqueta: Etiqueta.estado(estado, menu: true),
+          ),
+          if (contagem != null)
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 6,
+              children: [
+                Text('$contagem · ${porcentagem(roadmap.progresso(item.id))}'),
+                BarraDeProgresso(roadmap.progresso(item.id)),
+              ],
+            ),
+          if (antes.isNotEmpty) grupo('Precisa antes', antes),
+          if (depois.isNotEmpty) grupo('Libera depois', depois),
+          if (relacionados.isNotEmpty)
+            grupo('Relacionado, sem ordem', relacionados),
+          TextButton(
+            style: TextButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+            ),
+            onPressed: () => showDialog<void>(
+              context: context,
+              builder: (_) => _DialogoLigacoes(item.id),
+            ),
+            child: const Text('Ligações'),
+          ),
+          SizedBox(
+            width: double.infinity,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 8,
+              children: [
+                if (estado != Estado.concluido)
+                  FilledButton(
+                    onPressed: naSemana
+                        ? null
+                        : () => planejarItem(
+                            context,
+                            ref,
+                            item,
+                            planejamento.atual,
+                          ),
+                    child: Text(
+                      naSemana
+                          ? 'Já está nesta semana'
+                          : 'Planejar para esta semana',
+                    ),
+                  ),
+                OutlinedButton(
+                  onPressed: () => ref
+                      .read(navegacaoProvider.notifier)
+                      .ir(VerObjetivo(item.paiId!, fonte: item.id)),
+                  child: const Text('Abrir'),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

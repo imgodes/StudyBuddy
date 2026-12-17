@@ -304,26 +304,18 @@ class CartaoRetomar extends ConsumerWidget {
         textoDaContagem(roadmap, item.id) ??
         porcentagem(roadmap.progresso(item.id));
     final pausa = textoDaPausa(planejamento.semanasParado(item.id));
+    final campo = roadmap.ancestrais(item.id).firstOrNull?.titulo;
     return Cartao(
       filhos: [
-        if (titulo case final titulo?) Text(titulo, style: Textos.forte),
-        Text.rich(
-          style: Textos.suave,
-          TextSpan(
-            children: [
-              TextSpan(
-                text: item.titulo,
-                style: const TextStyle(
-                  color: Cores.texto,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              TextSpan(
-                text: ' está $pausa. Seu progresso está salvo: $progresso.',
-              ),
-            ],
-          ),
+        if (titulo case final titulo?) Text(titulo, style: Textos.tituloCartao),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(item.titulo, style: Textos.medio),
+            Text([?campo, progresso, pausa].join(' · '), style: Textos.legenda),
+          ],
         ),
+        BarraDeProgresso(roadmap.progresso(item.id)),
         OutlinedButton(
           onPressed: () => ref.read(acoesProvider).planejar(item.id, semana),
           child: const Text('Trazer para esta semana'),
