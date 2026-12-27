@@ -16,7 +16,9 @@ const _exemplo =
     '- Pentest Profissional DESEC [curso]\n'
     '\t- Web SQLi\n'
     '\t\trequer: Lowlevel > Ponteiros em C\n'
-    '\t\t- Exploit SQLi teoria';
+    '\t\t- Exploit SQLi teoria\n'
+    '## Primeira etapa\n'
+    '1. Pentest Profissional DESEC > Web SQLi';
 
 class _DialogoImportar extends ConsumerStatefulWidget {
   const _DialogoImportar();
@@ -70,8 +72,10 @@ class _DialogoImportarState extends ConsumerState<_DialogoImportar> {
                   '"#" é um objetivo, "-" uma fonte com o tipo entre '
                   'colchetes, e cada recuo desce um nível: módulo, depois '
                   'microtask. Abaixo de um item podem vir "> nota", "link:", '
-                  '"requer:" e "relacionado:". O que já existe com o mesmo '
-                  'título fica como está.',
+                  '"requer:" e "relacionado:". Depois das fontes, "##" é uma '
+                  'etapa da sequência de estudos, com um passo por linha '
+                  'numerada. O que já existe com o mesmo título fica como '
+                  'está.',
                   style: Textos.suave,
                 ),
                 Container(
@@ -150,6 +154,12 @@ class _Previa extends StatelessWidget {
         if (n(nivel) > 0) quantidade(n(nivel), um, varios),
       if (plano.ligacoes.isNotEmpty)
         quantidade(plano.ligacoes.length, 'ligação', 'ligações'),
+      if (plano.etapas.where((e) => e.existente == null).length case final n
+          when n > 0)
+        quantidade(n, 'etapa', 'etapas'),
+      if (plano.etapas.fold(0, (n, e) => n + e.passos.length) case final n
+          when n > 0)
+        quantidade(n, 'passo da sequência', 'passos da sequência'),
     ];
     final avisos = plano.avisos;
     return Column(

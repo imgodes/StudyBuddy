@@ -69,7 +69,13 @@ class TelaAjuda extends StatelessWidget {
         ),
         (
           '5',
-          'Na Semana, clique em "Planejar semana" e escolha o que estudar. '
+          'Se for estudar várias fontes ao mesmo tempo, monte a ordem em '
+              '"Sequência", dentro do objetivo. Cada etapa junta capítulos e '
+              'aulas de fontes diferentes, e a Semana sugere os próximos.',
+        ),
+        (
+          '6',
+          'Na Semana, clique em "Planejar semana", adicione o que estudar. '
               'Marque um ou mais dias para se dedicar, ou nenhum.',
         ),
       ], numerada: true),

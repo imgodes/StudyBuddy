@@ -47,12 +47,33 @@ Future<void> editarItem(BuildContext context, WidgetRef ref, Item item) async {
     _DialogoItem(
       cabecalho: 'Editar ${nomeDoItem(item)}',
       confirmar: 'Salvar',
-      item: item,
+      tituloInicial: item.titulo,
+      notaInicial: item.nota,
+      linksIniciais: item.links,
       tipo: item.tipoFonte,
-      comDetalhes: item.nivel == Nivel.fonte || item.nivel == Nivel.modulo,
+      comNota: item.nivel == Nivel.fonte || item.nivel == Nivel.modulo,
+      comLinks: item.nivel == Nivel.fonte || item.nivel == Nivel.modulo,
     ),
   );
   if (dados != null) await acoes.editar(item.id, dados);
+}
+
+/// Pede título e nota de uma etapa da sequência, nova ou já existente.
+Future<({String titulo, String? nota})?> pedirEtapa(
+  BuildContext context, {
+  Etapa? etapa,
+}) async {
+  final dados = await _abrir(
+    context,
+    _DialogoItem(
+      cabecalho: etapa == null ? 'Nova etapa' : 'Editar etapa',
+      confirmar: etapa == null ? 'Criar' : 'Salvar',
+      tituloInicial: etapa?.titulo,
+      notaInicial: etapa?.nota,
+      comNota: true,
+    ),
+  );
+  return dados == null ? null : (titulo: dados.titulo, nota: dados.nota);
 }
 
 /// Diz o que mais some antes de excluir. Devolve se excluiu.
@@ -101,33 +122,39 @@ class _DialogoItem extends StatefulWidget {
     required this.cabecalho,
     required this.confirmar,
     this.dica = 'Título',
-    this.item,
+    this.tituloInicial,
+    this.notaInicial,
+    this.linksIniciais = const [],
     this.tipo,
-    this.comDetalhes = false,
+    this.comNota = false,
+    this.comLinks = false,
   });
 
   final String cabecalho;
   final String confirmar;
   final String dica;
 
-  /// Item editado, ou nulo ao criar.
-  final Item? item;
+  /// Nulo ao criar.
+  final String? tituloInicial;
+  final String? notaInicial;
+  final List<String> linksIniciais;
 
   /// Tipo inicial. Só fontes têm.
   final TipoFonte? tipo;
 
-  /// Mostra nota e links, sempre opcionais.
-  final bool comDetalhes;
+  /// Mostram a nota e os links, sempre opcionais.
+  final bool comNota;
+  final bool comLinks;
 
   @override
   State<_DialogoItem> createState() => _DialogoItemState();
 }
 
 class _DialogoItemState extends State<_DialogoItem> {
-  late final _titulo = TextEditingController(text: widget.item?.titulo);
-  late final _nota = TextEditingController(text: widget.item?.nota);
+  late final _titulo = TextEditingController(text: widget.tituloInicial);
+  late final _nota = TextEditingController(text: widget.notaInicial);
   late final _links = TextEditingController(
-    text: widget.item?.links.join('\n'),
+    text: widget.linksIniciais.join('\n'),
   );
   late TipoFonte? _tipo = widget.tipo;
 
@@ -181,13 +208,14 @@ class _DialogoItemState extends State<_DialogoItem> {
               selected: {tipo},
               onSelectionChanged: (novo) => setState(() => _tipo = novo.single),
             ),
-          if (widget.comDetalhes) ...[
+          if (widget.comNota)
             TextField(
               controller: _nota,
               minLines: 2,
               maxLines: 5,
               decoration: const InputDecoration(labelText: 'Nota (opcional)'),
             ),
+          if (widget.comLinks)
             TextField(
               controller: _links,
               minLines: 2,
@@ -196,7 +224,6 @@ class _DialogoItemState extends State<_DialogoItem> {
                 labelText: 'Links, um por linha (opcional)',
               ),
             ),
-          ],
         ],
       ),
     ),

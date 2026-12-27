@@ -20,17 +20,23 @@ import 'roadmap.dart';
 /// caixinha, marcada ou não: assim um título que comece com "[x]" não é
 /// confundido com a marcação.
 ///
+/// A sequência de estudos vem depois das fontes, com "##" para cada etapa e uma
+/// linha numerada para cada passo. Etapas sem passos ficam de fora.
+///
 /// Cada ligação é escrita uma vez: o requisito no item que espera por ele, e o
 /// relacionado no item de origem.
 String escreverMarkdown(Roadmap roadmap) {
   final saida = StringBuffer();
 
-  void detalhes(Item item, String recuo) {
-    if (item.nota case final nota?) {
-      for (final linha in nota.split('\n')) {
-        saida.writeln(linha.trim().isEmpty ? '$recuo>' : '$recuo> $linha');
-      }
+  void escreverNota(String? nota, String recuo) {
+    if (nota == null) return;
+    for (final linha in nota.split('\n')) {
+      saida.writeln(linha.trim().isEmpty ? '$recuo>' : '$recuo> $linha');
     }
+  }
+
+  void detalhes(Item item, String recuo) {
+    escreverNota(item.nota, recuo);
     for (final link in item.links) {
       saida.writeln('${recuo}link: ${_umaLinha(link)}');
     }
@@ -70,6 +76,23 @@ String escreverMarkdown(Roadmap roadmap) {
     for (final fonte in roadmap.filhos(objetivo.id)) {
       escrever(fonte, 0);
     }
+    for (final etapa in roadmap.etapasDe(objetivo.id)) {
+      if (etapa.passos.isEmpty) continue;
+      saida
+        ..writeln()
+        ..writeln('## ${_umaLinha(etapa.titulo)}');
+      escreverNota(etapa.nota, '');
+      for (final (i, passo) in etapa.passos.indexed) {
+        final caminho = _caminho(
+          roadmap,
+          roadmap.item(passo.itemId),
+          desdeAFonte: true,
+        );
+        saida.writeln(
+          '${i + 1}. $caminho${passo.opcional ? ' (opcional)' : ''}',
+        );
+      }
+    }
   }
   return saida.toString();
 }
@@ -80,8 +103,8 @@ String _recuo(int nivel) => '    ' * nivel;
 String _umaLinha(String texto) => texto.replaceAll(RegExp(r'\s+'), ' ').trim();
 
 /// Do objetivo até o item, com "\" e ">" dos títulos protegidos.
-String _caminho(Roadmap roadmap, Item item) =>
-    [...roadmap.ancestrais(item.id), item]
+String _caminho(Roadmap roadmap, Item item, {bool desdeAFonte = false}) =>
+    [...roadmap.ancestrais(item.id).skip(desdeAFonte ? 1 : 0), item]
         .map(
           (i) =>
               _umaLinha(i.titulo)

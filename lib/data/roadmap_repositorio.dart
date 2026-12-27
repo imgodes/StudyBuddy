@@ -13,16 +13,37 @@ class RoadmapRepositorio {
 
   /// Emite o roadmap atual e outro a cada mudança gravada.
   Stream<Roadmap> observar() => _banco
-      .customSelect('SELECT 1', readsFrom: {_banco.itens, _banco.arestas})
+      .customSelect(
+        'SELECT 1',
+        readsFrom: {_banco.itens, _banco.arestas, _banco.etapas, _banco.passos},
+      )
       .watch()
       .asyncMap((_) => carregar());
 
   Future<Roadmap> carregar() => _banco.transaction(() async {
     final itens = await _banco.select(_banco.itens).get();
     final arestas = await _banco.select(_banco.arestas).get();
+    final etapas = await _banco.select(_banco.etapas).get();
+    final passos = await (_banco.select(
+      _banco.passos,
+    )..orderBy([(p) => OrderingTerm.asc(p.ordem)])).get();
+    final porEtapa = <int, List<Passo>>{};
+    for (final p in passos) {
+      (porEtapa[p.etapaId] ??= []).add(Passo(p.itemId, opcional: p.opcional));
+    }
     return Roadmap(
       itens: itens.map(_paraItem),
       arestas: arestas.map((a) => Aresta(a.origem, a.destino, a.tipo)),
+      etapas: etapas.map(
+        (e) => Etapa(
+          id: e.id,
+          objetivoId: e.objetivoId,
+          titulo: e.titulo,
+          nota: e.nota,
+          ordem: e.ordem,
+          passos: porEtapa[e.id] ?? const [],
+        ),
+      ),
     );
   });
 
@@ -63,7 +84,8 @@ class RoadmapRepositorio {
     return _paraItem(linha);
   });
 
-  /// Cria os itens e as ligações do plano. Ou entra tudo, ou nada.
+  /// Cria os itens, as ligações e a sequência do plano. Ou entra tudo, ou
+  /// nada.
   Future<void> importar(PlanoDeImportacao plano, DateTime agora) =>
       _banco.transaction(() async {
         final criados = <int>[];
@@ -104,6 +126,83 @@ class RoadmapRepositorio {
             throw StateError(erro.mensagem);
           }
         }
+        for (final e in plano.etapas) {
+          final id =
+              e.existente ??
+              await criarEtapa(real(e.objetivoId), e.titulo, nota: e.nota);
+          final atual = (await carregar()).etapa(id);
+          await definirPassos(id, [
+            ...atual.passos,
+            for (final p in e.passos)
+              Passo(real(p.itemId), opcional: p.opcional),
+          ]);
+        }
+      });
+
+  /// Cria no fim da sequência do objetivo e devolve o id.
+  Future<int> criarEtapa(int objetivoId, String titulo, {String? nota}) =>
+      _banco.transaction(() async {
+        final roadmap = await carregar();
+        final ordem = roadmap
+            .etapasDe(objetivoId)
+            .fold(-1, (maior, e) => max(maior, e.ordem));
+        final id = await _banco
+            .into(_banco.etapas)
+            .insert(
+              EtapasCompanion.insert(
+                objetivoId: objetivoId,
+                titulo: titulo.trim(),
+                nota: Value(nota),
+                ordem: Value(ordem + 1),
+              ),
+            );
+        // Ler de volta valida a etapa. Se o domínio recusar, nada é gravado.
+        await carregar();
+        return id;
+      });
+
+  Future<void> editarEtapa(int id, {required String titulo, String? nota}) =>
+      _banco.transaction(() async {
+        await (_banco.update(
+          _banco.etapas,
+        )..where((e) => e.id.equals(id))).write(
+          EtapasCompanion(titulo: Value(titulo.trim()), nota: Value(nota)),
+        );
+        await carregar();
+      });
+
+  /// Exclui a etapa. Os itens dela continuam nas fontes.
+  Future<void> excluirEtapa(int id) =>
+      (_banco.delete(_banco.etapas)..where((e) => e.id.equals(id))).go();
+
+  /// Regrava a posição das etapas, na ordem de [ids].
+  Future<void> ordenarEtapas(List<int> ids) => _banco.transaction(() async {
+    for (final (i, id) in ids.indexed) {
+      await (_banco.update(
+        _banco.etapas,
+      )..where((e) => e.id.equals(id))).write(EtapasCompanion(ordem: Value(i)));
+    }
+  });
+
+  /// Troca a lista de passos da etapa: serve para incluir, tirar e reordenar.
+  Future<void> definirPassos(int etapaId, List<Passo> passos) =>
+      _banco.transaction(() async {
+        await (_banco.delete(
+          _banco.passos,
+        )..where((p) => p.etapaId.equals(etapaId))).go();
+        for (final (i, p) in passos.indexed) {
+          await _banco
+              .into(_banco.passos)
+              .insert(
+                PassosCompanion.insert(
+                  etapaId: etapaId,
+                  itemId: p.itemId,
+                  ordem: i,
+                  opcional: Value(p.opcional),
+                ),
+              );
+        }
+        await carregar();
       });
 
   /// Aplica [mudanca] ao item gravado. A posição na hierarquia não muda aqui.

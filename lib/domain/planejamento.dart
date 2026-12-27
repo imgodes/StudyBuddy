@@ -1,12 +1,26 @@
 import 'item.dart';
 import 'roadmap.dart';
 import 'semana_iso.dart';
+import 'sequencia.dart';
 
 /// Teto sugerido de itens por semana. Nunca impede de planejar mais.
 const capacidadeSugerida = 5;
 
 /// Semanas completas sem atividade até o item voltar ao roadmap.
 const semanasSemAtividadeAteVoltar = 2;
+
+/// Quantos passos da sequência de um objetivo são sugeridos de uma vez.
+const passosSugeridos = 3;
+
+/// Algo que dá para estudar agora, e a etapa da sequência de onde veio.
+final class Sugestao {
+  const Sugestao(this.item, {this.etapa});
+
+  final Item item;
+
+  /// Nula quando a sugestão vem direto da fonte.
+  final Etapa? etapa;
+}
 
 class ItemDaSemana {
   const ItemDaSemana(this.item, {required this.veioDaSemanaPassada});
@@ -89,25 +103,57 @@ class Planejamento {
   /// Sugestões com requisitos cumpridos: fontes ainda não iniciadas e, nas
   /// fontes em andamento, o próximo módulo.
   ///
+  /// Num objetivo com sequência de estudos, são os próximos passos dela, até
+  /// [passosSugeridos] por vez. Se nenhum passo puder ser feito agora, valem
+  /// as fontes, para o objetivo não sumir das sugestões.
+  ///
   /// Fica de fora o que já está nesta semana ou planejado para uma futura.
-  List<Item> get disponiveis {
+  List<Sugestao> get sugestoes {
     final naSemana = {for (final i in itensDa(atual)) i.item.id};
-    bool livre(Item item) {
+    bool semPlano(Item item) {
       final planejada = item.semanaPlanejada;
-      return roadmap.estado(item.id) == Estado.disponivel &&
-          !naSemana.contains(item.id) &&
+      return !naSemana.contains(item.id) &&
           !(planejada != null && atual.antesDe(planejada));
     }
+
+    bool livre(Item item) =>
+        roadmap.estado(item.id) == Estado.disponivel && semPlano(item);
+
+    // Um passo já começado, e que saiu da semana, volta a ser o próximo.
+    bool passoLivre(Item item) =>
+        (livre(item) ||
+            roadmap.estado(item.id) == Estado.emAndamento && semPlano(item)) &&
+        !roadmap
+            .ancestrais(item.id)
+            .any(
+              (i) =>
+                  naSemana.contains(i.id) ||
+                  roadmap.status(i.id) == Status.emPausa,
+            );
+
+    List<Sugestao> daSequencia(int objetivo) => roadmap
+        .passosPendentes(objetivo)
+        .where(passoLivre)
+        .take(passosSugeridos)
+        .map((i) => Sugestao(i, etapa: roadmap.etapaDoPasso(objetivo, i.id)))
+        .toList();
 
     return [
       for (final objetivo in roadmap.objetivos)
         if (roadmap.status(objetivo.id) != Status.emPausa)
-          for (final fonte in roadmap.filhos(objetivo.id))
-            if (!naSemana.contains(fonte.id))
-              if (livre(fonte))
-                fonte
-              else if (roadmap.estado(fonte.id) == Estado.emAndamento)
-                ...roadmap.filhos(fonte.id).where(livre).take(1),
+          if (daSequencia(objetivo.id) case final passos when passos.isNotEmpty)
+            ...passos
+          else
+            for (final fonte in roadmap.filhos(objetivo.id))
+              if (!naSemana.contains(fonte.id))
+                if (livre(fonte))
+                  Sugestao(fonte)
+                else if (roadmap.estado(fonte.id) == Estado.emAndamento)
+                  ...roadmap
+                      .filhos(fonte.id)
+                      .where(livre)
+                      .take(1)
+                      .map(Sugestao.new),
     ];
   }
 

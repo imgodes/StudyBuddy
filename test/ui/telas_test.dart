@@ -85,20 +85,20 @@ void main() {
       expect(find.text('Concluído'), findsOneWidget);
 
       await app.clicar(find.byTooltip('Opções de Computer Systems'));
-      await app.clicarEm('Planejar para a semana');
+      await app.clicarEm('Escolher dias');
       await app.clicarEm('Sex 4');
-      await app.clicarEm('Planejar');
+      await app.clicarEm('Salvar');
       expect((await app.item('Computer Systems')).dias, [DiaSemana.sexta]);
       expect(find.text('Veio da semana passada'), findsNothing);
       expect(find.text('Computer Systems'), findsOneWidget);
 
       // Mais um dia: o item aparece nos dois.
       await app.clicar(find.byTooltip('Opções de Computer Systems').first);
-      await app.clicarEm('Planejar para a semana');
+      await app.clicarEm('Escolher dias');
       expect(find.text('Dias escolhidos: Sex.'), findsOneWidget);
       await app.clicarEm('Seg 30');
       expect(find.text('Dias escolhidos: Seg e Sex.'), findsOneWidget);
-      await app.clicarEm('Planejar');
+      await app.clicarEm('Salvar');
       expect((await app.item('Computer Systems')).dias, [
         DiaSemana.segunda,
         DiaSemana.sexta,
@@ -133,6 +133,62 @@ void main() {
       await app.clicarEm('Pronto');
       expect(find.byType(AlertDialog), findsNothing);
     });
+
+    telas('planejar semana escolhe os dias, tira e devolve a pausa', (
+      app,
+    ) async {
+      Finder naLinha(String titulo, Type tipo, String texto) => find.descendant(
+        of: find.byKey(ValueKey(app.ids[titulo]!)),
+        matching: find.widgetWithText(tipo, texto),
+      );
+      await app.lerIds();
+      final antes = await app.item('Memória');
+      expect(antes.status, Status.emPausa);
+
+      await app.clicarEm('Planejar semana');
+      await app.clicar(naLinha('Memória', OutlinedButton, 'Adicionar'));
+      await app.clicar(naLinha('Memória', FilterChip, 'Qui 3'));
+      await app.clicar(naLinha('Memória', FilterChip, 'Ter 1'));
+      var item = await app.item('Memória');
+      expect(item.dias, [DiaSemana.terca, DiaSemana.quinta]);
+      expect(item.status, Status.emAndamento);
+      await app.clicar(naLinha('Memória', FilterChip, 'Ter 1'));
+      expect((await app.item('Memória')).dias, [DiaSemana.quinta]);
+
+      await app.clicar(naLinha('Memória', TextButton, 'Tirar'));
+      item = await app.item('Memória');
+      expect(item.status, Status.emPausa);
+      expect(item.semanaPlanejada, antes.semanaPlanejada);
+      expect(item.ultimaAtividade, antes.ultimaAtividade);
+      expect(naLinha('Memória', OutlinedButton, 'Adicionar'), findsOneWidget);
+    });
+
+    telas('planejar semana busca em todo o roadmap', (app) async {
+      await app.clicarEm('Planejar semana');
+      await app.t.enterText(find.byType(TextField), 'active dir');
+      await app.assentar();
+      expect(find.text('Active Directory'), findsWidgets);
+      expect(find.text('Em pausa'), findsNothing);
+      await app.t.enterText(find.byType(TextField), 'zzz');
+      await app.assentar();
+      expect(find.text('Nada encontrado.'), findsOneWidget);
+    });
+
+    telas('o + avisa o que entrou e dá para desfazer', (app) async {
+      await app.clicar(
+        find
+            .byWidgetPredicate(
+              (w) =>
+                  w is IconButton &&
+                  (w.tooltip ?? '').endsWith(' a esta semana'),
+            )
+            .first,
+      );
+      expect(find.textContaining('entrou na semana.'), findsOneWidget);
+      expect(find.textContaining('5 de 5 itens.'), findsOneWidget);
+      await app.clicarEm('Desfazer');
+      expect(find.textContaining('4 de 5 itens.'), findsOneWidget);
+    });
   });
 
   group('Roadmap', () {
@@ -160,9 +216,9 @@ void main() {
       await app.clicarEm('Memória');
       expect(find.text('Libera depois'), findsOneWidget);
       expect(find.text('Análise de memória'), findsWidgets);
-      await app.clicarEm('Planejar para esta semana');
+      await app.clicarEm('Adicionar à semana');
       await app.clicarEm('Ter 1');
-      await app.clicarEm('Planejar');
+      await app.clicarEm('Salvar');
       expect((await app.item('Memória')).dias, [DiaSemana.terca]);
       expect(find.text('Já está nesta semana'), findsOneWidget);
       await app.clicarEm('Abrir');

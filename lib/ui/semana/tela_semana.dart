@@ -8,6 +8,7 @@ import '../estado/navegacao.dart';
 import '../estado/providers.dart';
 import '../tema.dart';
 import '../textos.dart';
+import 'painel_planejar.dart';
 
 class TelaSemana extends ConsumerWidget {
   const TelaSemana(this.planejamento, {super.key});
@@ -22,10 +23,8 @@ class TelaSemana extends ConsumerWidget {
     final ehAtual = semana == planejamento.atual;
     final jaPassou = semana.antesDe(planejamento.atual);
     final itens = planejamento.itensDa(semana);
-    void abrirPlanejar() => showDialog<void>(
-      context: context,
-      builder: (_) => _DialogoPlanejar(semana),
-    );
+    void abrirPlanejar() => planejarSemana(context, planejamento, semana);
+    final sugestoes = planejamento.sugestoes;
     return Pagina(
       filhos: [
         SizedBox(
@@ -81,7 +80,8 @@ class TelaSemana extends ConsumerWidget {
             children: [
               if (!jaPassou) ...[
                 _Disponiveis(
-                  planejamento.disponiveis,
+                  sugestoes,
+                  planejamento.roadmap,
                   semana,
                   verTodos: abrirPlanejar,
                 ),
@@ -100,8 +100,8 @@ class TelaSemana extends ConsumerWidget {
               : Caixa(
                   filhos: [
                     LinhaQueAbre(
-                      'Disponível agora',
-                      resumo: switch (planejamento.disponiveis.length) {
+                      _tituloDasSugestoes(sugestoes),
+                      resumo: switch (sugestoes.length) {
                         0 => 'nada novo por enquanto',
                         final n =>
                           '${quantidade(n, 'item pronto', 'itens prontos')} '
@@ -397,118 +397,125 @@ class _Capacidade extends StatelessWidget {
   }
 }
 
-class _Disponiveis extends StatelessWidget {
-  const _Disponiveis(this.itens, this.semana, {required this.verTodos});
+/// Com sequência, a lista é uma ordem, e não tudo o que está livre.
+String _tituloDasSugestoes(Iterable<Sugestao> sugestoes) =>
+    sugestoes.isNotEmpty && sugestoes.every((s) => s.etapa != null)
+    ? 'Próximos passos'
+    : 'Disponível agora';
+
+class _Disponiveis extends ConsumerWidget {
+  const _Disponiveis(
+    this.sugestoes,
+    this.roadmap,
+    this.semana, {
+    required this.verTodos,
+  });
 
   /// O resto aparece em "Ver todos", para não encher a tela.
   static const _maximo = 3;
 
-  final List<Item> itens;
+  final List<Sugestao> sugestoes;
+  final Roadmap roadmap;
   final SemanaIso semana;
   final VoidCallback verTodos;
 
   @override
-  Widget build(BuildContext context) => Cartao(
-    filhos: [
-      const Text('Disponível agora', style: Textos.tituloCartao),
-      if (itens.isEmpty)
-        const Text('Nada novo disponível por enquanto.', style: Textos.suave),
-      for (final item in itens.take(_maximo)) _LinhaDisponivel(item, semana),
-      if (itens.length > _maximo)
-        TextButton(
-          style: TextButton.styleFrom(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
+  Widget build(BuildContext context, WidgetRef ref) {
+    final visiveis = sugestoes.take(_maximo).toList();
+    final comSequencia = {for (final s in visiveis) ?s.etapa?.objetivoId}
+        .map(roadmap.item)
+        .toList();
+    return Cartao(
+      filhos: [
+        Text(_tituloDasSugestoes(visiveis), style: Textos.tituloCartao),
+        if (sugestoes.isEmpty)
+          const Text('Nada novo disponível por enquanto.', style: Textos.suave),
+        if (comSequencia.isNotEmpty)
+          const Text(
+            'Seguem a sua sequência. Para outros itens, use '
+            '"Planejar semana".',
+            style: Textos.suave,
           ),
-          onPressed: verTodos,
-          child: Text('Ver todos (${itens.length})'),
-        ),
-    ],
-  );
+        for (final s in visiveis) _LinhaDisponivel(s, roadmap, semana),
+        for (final objetivo in comSequencia)
+          TextButton(
+            style: _estiloDoLink,
+            onPressed: () => ref
+                .read(navegacaoProvider.notifier)
+                .ir(VerObjetivo(objetivo.id)),
+            child: Text(
+              comSequencia.length == 1
+                  ? 'Ver sequência'
+                  : 'Ver sequência de ${objetivo.titulo}',
+            ),
+          ),
+        if (sugestoes.length > _maximo)
+          TextButton(
+            style: _estiloDoLink,
+            onPressed: verTodos,
+            child: Text('Ver todos (${sugestoes.length})'),
+          ),
+      ],
+    );
+  }
 }
+
+final _estiloDoLink = TextButton.styleFrom(
+  padding: const EdgeInsets.symmetric(horizontal: 12),
+);
 
 /// Título, de onde vem e o botão + que traz para a semana.
 class _LinhaDisponivel extends ConsumerWidget {
-  const _LinhaDisponivel(this.item, this.semana);
+  const _LinhaDisponivel(this.sugestao, this.roadmap, this.semana);
 
-  final Item item;
+  final Sugestao sugestao;
+  final Roadmap roadmap;
   final SemanaIso semana;
 
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final roadmap = ref.watch(roadmapProvider).value;
-    return Row(
-      spacing: 8,
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(item.titulo, style: Textos.medio),
-              if (roadmap != null && roadmap.contem(item.id))
-                Text(caminho(roadmap, item), style: Textos.legenda),
-            ],
+  /// A linha some ao adicionar, então o aviso diz o que entrou e desfaz.
+  Future<void> _adicionar(BuildContext context, WidgetRef ref) async {
+    final acoes = ref.read(acoesProvider);
+    final avisos = ScaffoldMessenger.of(context);
+    final item = sugestao.item;
+    await acoes.planejar(item.id, semana);
+    avisos
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text('${item.titulo} entrou na semana.'),
+          behavior: SnackBarBehavior.floating,
+          width: 480,
+          persist: false,
+          action: SnackBarAction(
+            label: 'Desfazer',
+            onPressed: () => acoes.restaurar(item),
           ),
         ),
-        IconButton.outlined(
-          tooltip: 'Adicionar ${item.titulo} a esta semana',
-          color: Cores.verde,
-          style: IconButton.styleFrom(
-            side: const BorderSide(color: Cores.bordaForte),
-          ),
-          onPressed: () => ref.read(acoesProvider).planejar(item.id, semana),
-          icon: const Icon(Icons.add, size: 18),
-        ),
-      ],
-    );
+      );
   }
-}
-
-/// Fica aberto enquanto a pessoa escolhe, e acompanha a capacidade.
-class _DialogoPlanejar extends ConsumerWidget {
-  const _DialogoPlanejar(this.semana);
-
-  final SemanaIso semana;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final p = ref.watch(planejamentoProvider).value;
-    if (p == null) return const SizedBox.shrink();
-    final (:itens, :sugerida) = p.capacidade(semana);
-    return AlertDialog(
-      title: Text('Semana de ${intervaloDaSemana(semana)}'),
-      content: SizedBox(
-        width: 480,
-        height: 420,
-        child: ListView(
+  Widget build(BuildContext context, WidgetRef ref) => Row(
+    spacing: 8,
+    children: [
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('$itens de $sugerida itens sugeridos.', style: Textos.suave),
-            const SizedBox(height: 16),
-            const Text('Disponível agora', style: Textos.forte),
-            if (p.disponiveis.isEmpty)
-              const Text('Nada novo disponível.', style: Textos.suave),
-            for (final item in p.disponiveis)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: LinhaAdicionar(item, semana: semana),
-              ),
-            if (p.retomar.isNotEmpty) ...[
-              const SizedBox(height: 16),
-              const Text('Em pausa', style: Textos.forte),
-              for (final item in p.retomar)
-                Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: LinhaAdicionar(item, semana: semana),
-                ),
-            ],
+            Text(sugestao.item.titulo, style: Textos.medio),
+            Text(origemDaSugestao(roadmap, sugestao), style: Textos.legenda),
           ],
         ),
       ),
-      actions: [
-        FilledButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('Pronto'),
+      IconButton.outlined(
+        tooltip: 'Adicionar ${sugestao.item.titulo} a esta semana',
+        color: Cores.verde,
+        style: IconButton.styleFrom(
+          side: const BorderSide(color: Cores.bordaForte),
         ),
-      ],
-    );
-  }
+        onPressed: () => _adicionar(context, ref),
+        icon: const Icon(Icons.add, size: 18),
+      ),
+    ],
+  );
 }

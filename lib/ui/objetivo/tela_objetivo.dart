@@ -9,6 +9,7 @@ import '../tema.dart';
 import '../textos.dart';
 import 'cartao_fonte.dart';
 import 'painel_requisitos.dart';
+import 'sequencia.dart';
 
 class TelaObjetivo extends ConsumerStatefulWidget {
   const TelaObjetivo(
@@ -29,6 +30,11 @@ class TelaObjetivo extends ConsumerStatefulWidget {
 class _TelaObjetivoState extends ConsumerState<TelaObjetivo> {
   late int? _selecionada = widget.fonteInicial;
   final _chaveInicial = GlobalKey();
+
+  /// Quem já montou uma sequência começa por ela.
+  late bool _verSequencia =
+      widget.fonteInicial == null &&
+      widget.planejamento.roadmap.etapasDe(widget.id).isNotEmpty;
 
   @override
   void initState() {
@@ -103,33 +109,46 @@ class _TelaObjetivoState extends ConsumerState<TelaObjetivo> {
             ),
           ],
         ),
-        DuasColunas(
-          principal: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: 16,
-            children: [
-              for (final fonte in fontes)
-                KeyedSubtree(
-                  key: fonte.id == widget.fonteInicial
-                      ? _chaveInicial
-                      : ValueKey(fonte.id),
-                  child: CartaoFonte(
-                    fonte,
-                    p,
-                    selecionada: fonte.id == selecionada?.id,
-                    aoSelecionar: () => setState(() => _selecionada = fonte.id),
-                  ),
-                ),
-              _AdicionarFonte(aoEscolher: _adicionar),
-            ],
-          ),
-          lado: Column(
-            spacing: 16,
-            children: [
-              if (selecionada != null) PainelRequisitos(selecionada, roadmap),
-            ],
-          ),
+        SegmentedButton<bool>(
+          showSelectedIcon: false,
+          segments: const [
+            ButtonSegment(value: false, label: Text('Fontes')),
+            ButtonSegment(value: true, label: Text('Sequência')),
+          ],
+          selected: {_verSequencia},
+          onSelectionChanged: (s) => setState(() => _verSequencia = s.single),
         ),
+        if (_verSequencia)
+          SequenciaDeEstudos(p, objetivo: objetivo)
+        else
+          DuasColunas(
+            principal: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 16,
+              children: [
+                for (final fonte in fontes)
+                  KeyedSubtree(
+                    key: fonte.id == widget.fonteInicial
+                        ? _chaveInicial
+                        : ValueKey(fonte.id),
+                    child: CartaoFonte(
+                      fonte,
+                      p,
+                      selecionada: fonte.id == selecionada?.id,
+                      aoSelecionar: () =>
+                          setState(() => _selecionada = fonte.id),
+                    ),
+                  ),
+                _AdicionarFonte(aoEscolher: _adicionar),
+              ],
+            ),
+            lado: Column(
+              spacing: 16,
+              children: [
+                if (selecionada != null) PainelRequisitos(selecionada, roadmap),
+              ],
+            ),
+          ),
       ],
     );
   }

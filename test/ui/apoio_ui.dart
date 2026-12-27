@@ -91,6 +91,12 @@ class AppDeTeste {
   Future<Roadmap> roadmap() async =>
       (await t.runAsync(() => RoadmapRepositorio(banco).carregar()))!;
 
+  /// Id de cada título, para achar linhas sem esperar o banco.
+  final ids = <String, int>{};
+
+  Future<void> lerIds() async =>
+      ids.addAll({for (final i in (await roadmap()).itens) i.titulo: i.id});
+
   Future<Item> item(String titulo) async =>
       (await roadmap()).itens.singleWhere((i) => i.titulo == titulo);
 

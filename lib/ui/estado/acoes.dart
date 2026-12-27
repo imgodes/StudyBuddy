@@ -37,6 +37,10 @@ class Acoes {
   Future<void> devolverAoRoadmap(int id) =>
       _repo.atualizarItem(id, (i) => i.semPlano());
 
+  /// Desfaz um plano: o item volta a ser como era.
+  Future<void> restaurar(Item antes) =>
+      _repo.atualizarItem(antes.id, (_) => antes);
+
   Future<void> informarProgresso(int id, double valor) =>
       _repo.atualizarItem(id, (i) => i.comProgresso(valor, _agora()));
 
@@ -71,6 +75,19 @@ class Acoes {
 
   Future<void> importar(PlanoDeImportacao plano) =>
       _repo.importar(plano, _agora());
+
+  Future<int> criarEtapa(int objetivo, String titulo, {String? nota}) =>
+      _repo.criarEtapa(objetivo, titulo, nota: nota);
+
+  Future<void> editarEtapa(int id, {required String titulo, String? nota}) =>
+      _repo.editarEtapa(id, titulo: titulo, nota: nota);
+
+  Future<void> excluirEtapa(int id) => _repo.excluirEtapa(id);
+
+  Future<void> ordenarEtapas(List<int> ids) => _repo.ordenarEtapas(ids);
+
+  Future<void> definirPassos(int etapa, List<Passo> passos) =>
+      _repo.definirPassos(etapa, passos);
 
   Future<ErroAresta?> ligar(Aresta aresta) => _repo.criarAresta(aresta);
 

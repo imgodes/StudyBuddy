@@ -1154,16 +1154,681 @@ class ArestasCompanion extends UpdateCompanion<LinhaAresta> {
   }
 }
 
+class $EtapasTable extends Etapas with TableInfo<$EtapasTable, LinhaEtapa> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $EtapasTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _objetivoIdMeta = const VerificationMeta(
+    'objetivoId',
+  );
+  @override
+  late final GeneratedColumn<int> objetivoId = GeneratedColumn<int>(
+    'objetivo_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES itens (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _tituloMeta = const VerificationMeta('titulo');
+  @override
+  late final GeneratedColumn<String> titulo = GeneratedColumn<String>(
+    'titulo',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _notaMeta = const VerificationMeta('nota');
+  @override
+  late final GeneratedColumn<String> nota = GeneratedColumn<String>(
+    'nota',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _ordemMeta = const VerificationMeta('ordem');
+  @override
+  late final GeneratedColumn<int> ordem = GeneratedColumn<int>(
+    'ordem',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, objetivoId, titulo, nota, ordem];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'etapas';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<LinhaEtapa> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('objetivo_id')) {
+      context.handle(
+        _objetivoIdMeta,
+        objetivoId.isAcceptableOrUnknown(data['objetivo_id']!, _objetivoIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_objetivoIdMeta);
+    }
+    if (data.containsKey('titulo')) {
+      context.handle(
+        _tituloMeta,
+        titulo.isAcceptableOrUnknown(data['titulo']!, _tituloMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_tituloMeta);
+    }
+    if (data.containsKey('nota')) {
+      context.handle(
+        _notaMeta,
+        nota.isAcceptableOrUnknown(data['nota']!, _notaMeta),
+      );
+    }
+    if (data.containsKey('ordem')) {
+      context.handle(
+        _ordemMeta,
+        ordem.isAcceptableOrUnknown(data['ordem']!, _ordemMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  LinhaEtapa map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return LinhaEtapa(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      objetivoId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}objetivo_id'],
+      )!,
+      titulo: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}titulo'],
+      )!,
+      nota: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}nota'],
+      ),
+      ordem: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}ordem'],
+      )!,
+    );
+  }
+
+  @override
+  $EtapasTable createAlias(String alias) {
+    return $EtapasTable(attachedDatabase, alias);
+  }
+}
+
+class LinhaEtapa extends DataClass implements Insertable<LinhaEtapa> {
+  final int id;
+  final int objetivoId;
+  final String titulo;
+  final String? nota;
+  final int ordem;
+  const LinhaEtapa({
+    required this.id,
+    required this.objetivoId,
+    required this.titulo,
+    this.nota,
+    required this.ordem,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['objetivo_id'] = Variable<int>(objetivoId);
+    map['titulo'] = Variable<String>(titulo);
+    if (!nullToAbsent || nota != null) {
+      map['nota'] = Variable<String>(nota);
+    }
+    map['ordem'] = Variable<int>(ordem);
+    return map;
+  }
+
+  EtapasCompanion toCompanion(bool nullToAbsent) {
+    return EtapasCompanion(
+      id: Value(id),
+      objetivoId: Value(objetivoId),
+      titulo: Value(titulo),
+      nota: nota == null && nullToAbsent ? const Value.absent() : Value(nota),
+      ordem: Value(ordem),
+    );
+  }
+
+  factory LinhaEtapa.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return LinhaEtapa(
+      id: serializer.fromJson<int>(json['id']),
+      objetivoId: serializer.fromJson<int>(json['objetivoId']),
+      titulo: serializer.fromJson<String>(json['titulo']),
+      nota: serializer.fromJson<String?>(json['nota']),
+      ordem: serializer.fromJson<int>(json['ordem']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'objetivoId': serializer.toJson<int>(objetivoId),
+      'titulo': serializer.toJson<String>(titulo),
+      'nota': serializer.toJson<String?>(nota),
+      'ordem': serializer.toJson<int>(ordem),
+    };
+  }
+
+  LinhaEtapa copyWith({
+    int? id,
+    int? objetivoId,
+    String? titulo,
+    Value<String?> nota = const Value.absent(),
+    int? ordem,
+  }) => LinhaEtapa(
+    id: id ?? this.id,
+    objetivoId: objetivoId ?? this.objetivoId,
+    titulo: titulo ?? this.titulo,
+    nota: nota.present ? nota.value : this.nota,
+    ordem: ordem ?? this.ordem,
+  );
+  LinhaEtapa copyWithCompanion(EtapasCompanion data) {
+    return LinhaEtapa(
+      id: data.id.present ? data.id.value : this.id,
+      objetivoId: data.objetivoId.present
+          ? data.objetivoId.value
+          : this.objetivoId,
+      titulo: data.titulo.present ? data.titulo.value : this.titulo,
+      nota: data.nota.present ? data.nota.value : this.nota,
+      ordem: data.ordem.present ? data.ordem.value : this.ordem,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LinhaEtapa(')
+          ..write('id: $id, ')
+          ..write('objetivoId: $objetivoId, ')
+          ..write('titulo: $titulo, ')
+          ..write('nota: $nota, ')
+          ..write('ordem: $ordem')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, objetivoId, titulo, nota, ordem);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is LinhaEtapa &&
+          other.id == this.id &&
+          other.objetivoId == this.objetivoId &&
+          other.titulo == this.titulo &&
+          other.nota == this.nota &&
+          other.ordem == this.ordem);
+}
+
+class EtapasCompanion extends UpdateCompanion<LinhaEtapa> {
+  final Value<int> id;
+  final Value<int> objetivoId;
+  final Value<String> titulo;
+  final Value<String?> nota;
+  final Value<int> ordem;
+  const EtapasCompanion({
+    this.id = const Value.absent(),
+    this.objetivoId = const Value.absent(),
+    this.titulo = const Value.absent(),
+    this.nota = const Value.absent(),
+    this.ordem = const Value.absent(),
+  });
+  EtapasCompanion.insert({
+    this.id = const Value.absent(),
+    required int objetivoId,
+    required String titulo,
+    this.nota = const Value.absent(),
+    this.ordem = const Value.absent(),
+  }) : objetivoId = Value(objetivoId),
+       titulo = Value(titulo);
+  static Insertable<LinhaEtapa> custom({
+    Expression<int>? id,
+    Expression<int>? objetivoId,
+    Expression<String>? titulo,
+    Expression<String>? nota,
+    Expression<int>? ordem,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (objetivoId != null) 'objetivo_id': objetivoId,
+      if (titulo != null) 'titulo': titulo,
+      if (nota != null) 'nota': nota,
+      if (ordem != null) 'ordem': ordem,
+    });
+  }
+
+  EtapasCompanion copyWith({
+    Value<int>? id,
+    Value<int>? objetivoId,
+    Value<String>? titulo,
+    Value<String?>? nota,
+    Value<int>? ordem,
+  }) {
+    return EtapasCompanion(
+      id: id ?? this.id,
+      objetivoId: objetivoId ?? this.objetivoId,
+      titulo: titulo ?? this.titulo,
+      nota: nota ?? this.nota,
+      ordem: ordem ?? this.ordem,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (objetivoId.present) {
+      map['objetivo_id'] = Variable<int>(objetivoId.value);
+    }
+    if (titulo.present) {
+      map['titulo'] = Variable<String>(titulo.value);
+    }
+    if (nota.present) {
+      map['nota'] = Variable<String>(nota.value);
+    }
+    if (ordem.present) {
+      map['ordem'] = Variable<int>(ordem.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('EtapasCompanion(')
+          ..write('id: $id, ')
+          ..write('objetivoId: $objetivoId, ')
+          ..write('titulo: $titulo, ')
+          ..write('nota: $nota, ')
+          ..write('ordem: $ordem')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $PassosTable extends Passos with TableInfo<$PassosTable, LinhaPasso> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PassosTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _etapaIdMeta = const VerificationMeta(
+    'etapaId',
+  );
+  @override
+  late final GeneratedColumn<int> etapaId = GeneratedColumn<int>(
+    'etapa_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES etapas (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _itemIdMeta = const VerificationMeta('itemId');
+  @override
+  late final GeneratedColumn<int> itemId = GeneratedColumn<int>(
+    'item_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES itens (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _ordemMeta = const VerificationMeta('ordem');
+  @override
+  late final GeneratedColumn<int> ordem = GeneratedColumn<int>(
+    'ordem',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _opcionalMeta = const VerificationMeta(
+    'opcional',
+  );
+  @override
+  late final GeneratedColumn<bool> opcional = GeneratedColumn<bool>(
+    'opcional',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("opcional" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [etapaId, itemId, ordem, opcional];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'passos';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<LinhaPasso> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('etapa_id')) {
+      context.handle(
+        _etapaIdMeta,
+        etapaId.isAcceptableOrUnknown(data['etapa_id']!, _etapaIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_etapaIdMeta);
+    }
+    if (data.containsKey('item_id')) {
+      context.handle(
+        _itemIdMeta,
+        itemId.isAcceptableOrUnknown(data['item_id']!, _itemIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_itemIdMeta);
+    }
+    if (data.containsKey('ordem')) {
+      context.handle(
+        _ordemMeta,
+        ordem.isAcceptableOrUnknown(data['ordem']!, _ordemMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_ordemMeta);
+    }
+    if (data.containsKey('opcional')) {
+      context.handle(
+        _opcionalMeta,
+        opcional.isAcceptableOrUnknown(data['opcional']!, _opcionalMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {etapaId, itemId};
+  @override
+  LinhaPasso map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return LinhaPasso(
+      etapaId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}etapa_id'],
+      )!,
+      itemId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}item_id'],
+      )!,
+      ordem: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}ordem'],
+      )!,
+      opcional: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}opcional'],
+      )!,
+    );
+  }
+
+  @override
+  $PassosTable createAlias(String alias) {
+    return $PassosTable(attachedDatabase, alias);
+  }
+}
+
+class LinhaPasso extends DataClass implements Insertable<LinhaPasso> {
+  final int etapaId;
+  final int itemId;
+  final int ordem;
+  final bool opcional;
+  const LinhaPasso({
+    required this.etapaId,
+    required this.itemId,
+    required this.ordem,
+    required this.opcional,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['etapa_id'] = Variable<int>(etapaId);
+    map['item_id'] = Variable<int>(itemId);
+    map['ordem'] = Variable<int>(ordem);
+    map['opcional'] = Variable<bool>(opcional);
+    return map;
+  }
+
+  PassosCompanion toCompanion(bool nullToAbsent) {
+    return PassosCompanion(
+      etapaId: Value(etapaId),
+      itemId: Value(itemId),
+      ordem: Value(ordem),
+      opcional: Value(opcional),
+    );
+  }
+
+  factory LinhaPasso.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return LinhaPasso(
+      etapaId: serializer.fromJson<int>(json['etapaId']),
+      itemId: serializer.fromJson<int>(json['itemId']),
+      ordem: serializer.fromJson<int>(json['ordem']),
+      opcional: serializer.fromJson<bool>(json['opcional']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'etapaId': serializer.toJson<int>(etapaId),
+      'itemId': serializer.toJson<int>(itemId),
+      'ordem': serializer.toJson<int>(ordem),
+      'opcional': serializer.toJson<bool>(opcional),
+    };
+  }
+
+  LinhaPasso copyWith({
+    int? etapaId,
+    int? itemId,
+    int? ordem,
+    bool? opcional,
+  }) => LinhaPasso(
+    etapaId: etapaId ?? this.etapaId,
+    itemId: itemId ?? this.itemId,
+    ordem: ordem ?? this.ordem,
+    opcional: opcional ?? this.opcional,
+  );
+  LinhaPasso copyWithCompanion(PassosCompanion data) {
+    return LinhaPasso(
+      etapaId: data.etapaId.present ? data.etapaId.value : this.etapaId,
+      itemId: data.itemId.present ? data.itemId.value : this.itemId,
+      ordem: data.ordem.present ? data.ordem.value : this.ordem,
+      opcional: data.opcional.present ? data.opcional.value : this.opcional,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LinhaPasso(')
+          ..write('etapaId: $etapaId, ')
+          ..write('itemId: $itemId, ')
+          ..write('ordem: $ordem, ')
+          ..write('opcional: $opcional')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(etapaId, itemId, ordem, opcional);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is LinhaPasso &&
+          other.etapaId == this.etapaId &&
+          other.itemId == this.itemId &&
+          other.ordem == this.ordem &&
+          other.opcional == this.opcional);
+}
+
+class PassosCompanion extends UpdateCompanion<LinhaPasso> {
+  final Value<int> etapaId;
+  final Value<int> itemId;
+  final Value<int> ordem;
+  final Value<bool> opcional;
+  final Value<int> rowid;
+  const PassosCompanion({
+    this.etapaId = const Value.absent(),
+    this.itemId = const Value.absent(),
+    this.ordem = const Value.absent(),
+    this.opcional = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PassosCompanion.insert({
+    required int etapaId,
+    required int itemId,
+    required int ordem,
+    this.opcional = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : etapaId = Value(etapaId),
+       itemId = Value(itemId),
+       ordem = Value(ordem);
+  static Insertable<LinhaPasso> custom({
+    Expression<int>? etapaId,
+    Expression<int>? itemId,
+    Expression<int>? ordem,
+    Expression<bool>? opcional,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (etapaId != null) 'etapa_id': etapaId,
+      if (itemId != null) 'item_id': itemId,
+      if (ordem != null) 'ordem': ordem,
+      if (opcional != null) 'opcional': opcional,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PassosCompanion copyWith({
+    Value<int>? etapaId,
+    Value<int>? itemId,
+    Value<int>? ordem,
+    Value<bool>? opcional,
+    Value<int>? rowid,
+  }) {
+    return PassosCompanion(
+      etapaId: etapaId ?? this.etapaId,
+      itemId: itemId ?? this.itemId,
+      ordem: ordem ?? this.ordem,
+      opcional: opcional ?? this.opcional,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (etapaId.present) {
+      map['etapa_id'] = Variable<int>(etapaId.value);
+    }
+    if (itemId.present) {
+      map['item_id'] = Variable<int>(itemId.value);
+    }
+    if (ordem.present) {
+      map['ordem'] = Variable<int>(ordem.value);
+    }
+    if (opcional.present) {
+      map['opcional'] = Variable<bool>(opcional.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PassosCompanion(')
+          ..write('etapaId: $etapaId, ')
+          ..write('itemId: $itemId, ')
+          ..write('ordem: $ordem, ')
+          ..write('opcional: $opcional, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$Banco extends GeneratedDatabase {
   _$Banco(QueryExecutor e) : super(e);
   $BancoManager get managers => $BancoManager(this);
   late final $ItensTable itens = $ItensTable(this);
   late final $ArestasTable arestas = $ArestasTable(this);
+  late final $EtapasTable etapas = $EtapasTable(this);
+  late final $PassosTable passos = $PassosTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
   @override
-  List<DatabaseSchemaEntity> get allSchemaEntities => [itens, arestas];
+  List<DatabaseSchemaEntity> get allSchemaEntities => [
+    itens,
+    arestas,
+    etapas,
+    passos,
+  ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
     WritePropagation(
@@ -1186,6 +1851,27 @@ abstract class _$Banco extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('arestas', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'itens',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('etapas', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'etapas',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('passos', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'itens',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('passos', kind: UpdateKind.delete)],
     ),
   ]);
 }
@@ -1277,6 +1963,44 @@ final class $$ItensTableReferences
     ).filter((f) => f.destino.id.sqlEquals($_itemColumn<int>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_arestasDeDestinoTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$EtapasTable, List<LinhaEtapa>> _etapasRefsTable(
+    _$Banco db,
+  ) => MultiTypedResultKey.fromTable(
+    db.etapas,
+    aliasName: 'itens__id__etapas__objetivo_id',
+  );
+
+  $$EtapasTableProcessedTableManager get etapasRefs {
+    final manager = $$EtapasTableTableManager(
+      $_db,
+      $_db.etapas,
+    ).filter((f) => f.objetivoId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_etapasRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$PassosTable, List<LinhaPasso>> _passosRefsTable(
+    _$Banco db,
+  ) => MultiTypedResultKey.fromTable(
+    db.passos,
+    aliasName: 'itens__id__passos__item_id',
+  );
+
+  $$PassosTableProcessedTableManager get passosRefs {
+    final manager = $$PassosTableTableManager(
+      $_db,
+      $_db.passos,
+    ).filter((f) => f.itemId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_passosRefsTable($_db));
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -1430,6 +2154,56 @@ class $$ItensTableFilterComposer extends Composer<_$Banco, $ItensTable> {
           }) => $$ArestasTableFilterComposer(
             $db: $db,
             $table: $db.arestas,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> etapasRefs(
+    Expression<bool> Function($$EtapasTableFilterComposer f) f,
+  ) {
+    final $$EtapasTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.etapas,
+      getReferencedColumn: (t) => t.objetivoId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$EtapasTableFilterComposer(
+            $db: $db,
+            $table: $db.etapas,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> passosRefs(
+    Expression<bool> Function($$PassosTableFilterComposer f) f,
+  ) {
+    final $$PassosTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.passos,
+      getReferencedColumn: (t) => t.itemId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PassosTableFilterComposer(
+            $db: $db,
+            $table: $db.passos,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -1674,6 +2448,56 @@ class $$ItensTableAnnotationComposer extends Composer<_$Banco, $ItensTable> {
     );
     return f(composer);
   }
+
+  Expression<T> etapasRefs<T extends Object>(
+    Expression<T> Function($$EtapasTableAnnotationComposer a) f,
+  ) {
+    final $$EtapasTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.etapas,
+      getReferencedColumn: (t) => t.objetivoId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$EtapasTableAnnotationComposer(
+            $db: $db,
+            $table: $db.etapas,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> passosRefs<T extends Object>(
+    Expression<T> Function($$PassosTableAnnotationComposer a) f,
+  ) {
+    final $$PassosTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.passos,
+      getReferencedColumn: (t) => t.itemId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PassosTableAnnotationComposer(
+            $db: $db,
+            $table: $db.passos,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$ItensTableTableManager
@@ -1693,6 +2517,8 @@ class $$ItensTableTableManager
             bool paiId,
             bool arestasDeOrigem,
             bool arestasDeDestino,
+            bool etapasRefs,
+            bool passosRefs,
           })
         > {
   $$ItensTableTableManager(_$Banco db, $ItensTable table)
@@ -1787,12 +2613,16 @@ class $$ItensTableTableManager
                 paiId = false,
                 arestasDeOrigem = false,
                 arestasDeDestino = false,
+                etapasRefs = false,
+                passosRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
                     if (arestasDeOrigem) db.arestas,
                     if (arestasDeDestino) db.arestas,
+                    if (etapasRefs) db.etapas,
+                    if (passosRefs) db.passos,
                   ],
                   addJoins:
                       <
@@ -1867,6 +2697,38 @@ class $$ItensTableTableManager
                           referencedColumn: 'destino',
                           typedResults: items,
                         ),
+                      if (etapasRefs)
+                        await $_getPrefetchedDataByColumns<
+                          LinhaItem,
+                          $ItensTable,
+                          LinhaEtapa,
+                          $EtapasTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ItensTableReferences
+                              ._etapasRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ItensTableReferences(db, table, p0).etapasRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'objetivo_id',
+                          typedResults: items,
+                        ),
+                      if (passosRefs)
+                        await $_getPrefetchedDataByColumns<
+                          LinhaItem,
+                          $ItensTable,
+                          LinhaPasso,
+                          $PassosTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ItensTableReferences
+                              ._passosRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ItensTableReferences(db, table, p0).passosRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'item_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -1891,6 +2753,8 @@ typedef $$ItensTableProcessedTableManager =
         bool paiId,
         bool arestasDeOrigem,
         bool arestasDeDestino,
+        bool etapasRefs,
+        bool passosRefs,
       })
     >;
 typedef $$ArestasTableCreateCompanionBuilder = ArestasCompanion Function({
@@ -2253,6 +3117,774 @@ typedef $$ArestasTableProcessedTableManager =
       LinhaAresta,
       PrefetchHooks Function({bool origem, bool destino})
     >;
+typedef $$EtapasTableCreateCompanionBuilder = EtapasCompanion Function({
+  Value<int> id,
+  required int objetivoId,
+  required String titulo,
+  Value<String?> nota,
+  Value<int> ordem,
+});
+typedef $$EtapasTableUpdateCompanionBuilder = EtapasCompanion Function({
+  Value<int> id,
+  Value<int> objetivoId,
+  Value<String> titulo,
+  Value<String?> nota,
+  Value<int> ordem,
+});
+
+final class $$EtapasTableReferences
+    extends BaseReferences<_$Banco, $EtapasTable, LinhaEtapa> {
+  $$EtapasTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $ItensTable _objetivoIdTable(_$Banco db) =>
+      db.itens.createAlias('etapas__objetivo_id__itens__id');
+
+  $$ItensTableProcessedTableManager get objetivoId {
+    final $_column = $_itemColumn<int>('objetivo_id')!;
+
+    final manager = $$ItensTableTableManager(
+      $_db,
+      $_db.itens,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_objetivoIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static MultiTypedResultKey<$PassosTable, List<LinhaPasso>> _passosRefsTable(
+    _$Banco db,
+  ) => MultiTypedResultKey.fromTable(
+    db.passos,
+    aliasName: 'etapas__id__passos__etapa_id',
+  );
+
+  $$PassosTableProcessedTableManager get passosRefs {
+    final manager = $$PassosTableTableManager(
+      $_db,
+      $_db.passos,
+    ).filter((f) => f.etapaId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_passosRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$EtapasTableFilterComposer extends Composer<_$Banco, $EtapasTable> {
+  $$EtapasTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get titulo => $composableBuilder(
+    column: $table.titulo,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get nota => $composableBuilder(
+    column: $table.nota,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get ordem => $composableBuilder(
+    column: $table.ordem,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$ItensTableFilterComposer get objetivoId {
+    final $$ItensTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.objetivoId,
+      referencedTable: $db.itens,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ItensTableFilterComposer(
+            $db: $db,
+            $table: $db.itens,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<bool> passosRefs(
+    Expression<bool> Function($$PassosTableFilterComposer f) f,
+  ) {
+    final $$PassosTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.passos,
+      getReferencedColumn: (t) => t.etapaId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PassosTableFilterComposer(
+            $db: $db,
+            $table: $db.passos,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$EtapasTableOrderingComposer extends Composer<_$Banco, $EtapasTable> {
+  $$EtapasTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get titulo => $composableBuilder(
+    column: $table.titulo,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get nota => $composableBuilder(
+    column: $table.nota,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get ordem => $composableBuilder(
+    column: $table.ordem,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$ItensTableOrderingComposer get objetivoId {
+    final $$ItensTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.objetivoId,
+      referencedTable: $db.itens,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ItensTableOrderingComposer(
+            $db: $db,
+            $table: $db.itens,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$EtapasTableAnnotationComposer extends Composer<_$Banco, $EtapasTable> {
+  $$EtapasTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get titulo =>
+      $composableBuilder(column: $table.titulo, builder: (column) => column);
+
+  GeneratedColumn<String> get nota =>
+      $composableBuilder(column: $table.nota, builder: (column) => column);
+
+  GeneratedColumn<int> get ordem =>
+      $composableBuilder(column: $table.ordem, builder: (column) => column);
+
+  $$ItensTableAnnotationComposer get objetivoId {
+    final $$ItensTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.objetivoId,
+      referencedTable: $db.itens,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ItensTableAnnotationComposer(
+            $db: $db,
+            $table: $db.itens,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<T> passosRefs<T extends Object>(
+    Expression<T> Function($$PassosTableAnnotationComposer a) f,
+  ) {
+    final $$PassosTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.passos,
+      getReferencedColumn: (t) => t.etapaId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PassosTableAnnotationComposer(
+            $db: $db,
+            $table: $db.passos,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$EtapasTableTableManager
+    extends
+        RootTableManager<
+          _$Banco,
+          $EtapasTable,
+          LinhaEtapa,
+          $$EtapasTableFilterComposer,
+          $$EtapasTableOrderingComposer,
+          $$EtapasTableAnnotationComposer,
+          $$EtapasTableCreateCompanionBuilder,
+          $$EtapasTableUpdateCompanionBuilder,
+          (LinhaEtapa, $$EtapasTableReferences),
+          LinhaEtapa,
+          PrefetchHooks Function({bool objetivoId, bool passosRefs})
+        > {
+  $$EtapasTableTableManager(_$Banco db, $EtapasTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$EtapasTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$EtapasTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$EtapasTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> objetivoId = const Value.absent(),
+                Value<String> titulo = const Value.absent(),
+                Value<String?> nota = const Value.absent(),
+                Value<int> ordem = const Value.absent(),
+              }) => EtapasCompanion(
+                id: id,
+                objetivoId: objetivoId,
+                titulo: titulo,
+                nota: nota,
+                ordem: ordem,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int objetivoId,
+                required String titulo,
+                Value<String?> nota = const Value.absent(),
+                Value<int> ordem = const Value.absent(),
+              }) => EtapasCompanion.insert(
+                id: id,
+                objetivoId: objetivoId,
+                titulo: titulo,
+                nota: nota,
+                ordem: ordem,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$EtapasTable, LinhaEtapa>(table),
+                  $$EtapasTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({objetivoId = false, passosRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [if (passosRefs) db.passos],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (objetivoId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.objetivoId,
+                        referencedTable: $$EtapasTableReferences
+                            ._objetivoIdTable(db),
+                        referencedColumn: $$EtapasTableReferences
+                            ._objetivoIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (passosRefs)
+                    await $_getPrefetchedDataByColumns<
+                      LinhaEtapa,
+                      $EtapasTable,
+                      LinhaPasso,
+                      $PassosTable
+                    >(
+                      currentTable: table,
+                      referencedTable: $$EtapasTableReferences._passosRefsTable(
+                        db,
+                      ),
+                      managerFromTypedResult: (p0) =>
+                          $$EtapasTableReferences(db, table, p0).passosRefs,
+                      currentColumn: 'id',
+                      referencedColumn: 'etapa_id',
+                      typedResults: items,
+                    ),
+                ];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$EtapasTableProcessedTableManager =
+    ProcessedTableManager<
+      _$Banco,
+      $EtapasTable,
+      LinhaEtapa,
+      $$EtapasTableFilterComposer,
+      $$EtapasTableOrderingComposer,
+      $$EtapasTableAnnotationComposer,
+      $$EtapasTableCreateCompanionBuilder,
+      $$EtapasTableUpdateCompanionBuilder,
+      (LinhaEtapa, $$EtapasTableReferences),
+      LinhaEtapa,
+      PrefetchHooks Function({bool objetivoId, bool passosRefs})
+    >;
+typedef $$PassosTableCreateCompanionBuilder = PassosCompanion Function({
+  required int etapaId,
+  required int itemId,
+  required int ordem,
+  Value<bool> opcional,
+  Value<int> rowid,
+});
+typedef $$PassosTableUpdateCompanionBuilder = PassosCompanion Function({
+  Value<int> etapaId,
+  Value<int> itemId,
+  Value<int> ordem,
+  Value<bool> opcional,
+  Value<int> rowid,
+});
+
+final class $$PassosTableReferences
+    extends BaseReferences<_$Banco, $PassosTable, LinhaPasso> {
+  $$PassosTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $EtapasTable _etapaIdTable(_$Banco db) =>
+      db.etapas.createAlias('passos__etapa_id__etapas__id');
+
+  $$EtapasTableProcessedTableManager get etapaId {
+    final $_column = $_itemColumn<int>('etapa_id')!;
+
+    final manager = $$EtapasTableTableManager(
+      $_db,
+      $_db.etapas,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_etapaIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $ItensTable _itemIdTable(_$Banco db) =>
+      db.itens.createAlias('passos__item_id__itens__id');
+
+  $$ItensTableProcessedTableManager get itemId {
+    final $_column = $_itemColumn<int>('item_id')!;
+
+    final manager = $$ItensTableTableManager(
+      $_db,
+      $_db.itens,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_itemIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$PassosTableFilterComposer extends Composer<_$Banco, $PassosTable> {
+  $$PassosTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get ordem => $composableBuilder(
+    column: $table.ordem,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get opcional => $composableBuilder(
+    column: $table.opcional,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$EtapasTableFilterComposer get etapaId {
+    final $$EtapasTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.etapaId,
+      referencedTable: $db.etapas,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$EtapasTableFilterComposer(
+            $db: $db,
+            $table: $db.etapas,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$ItensTableFilterComposer get itemId {
+    final $$ItensTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.itemId,
+      referencedTable: $db.itens,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ItensTableFilterComposer(
+            $db: $db,
+            $table: $db.itens,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PassosTableOrderingComposer extends Composer<_$Banco, $PassosTable> {
+  $$PassosTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get ordem => $composableBuilder(
+    column: $table.ordem,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get opcional => $composableBuilder(
+    column: $table.opcional,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$EtapasTableOrderingComposer get etapaId {
+    final $$EtapasTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.etapaId,
+      referencedTable: $db.etapas,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$EtapasTableOrderingComposer(
+            $db: $db,
+            $table: $db.etapas,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$ItensTableOrderingComposer get itemId {
+    final $$ItensTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.itemId,
+      referencedTable: $db.itens,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ItensTableOrderingComposer(
+            $db: $db,
+            $table: $db.itens,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PassosTableAnnotationComposer extends Composer<_$Banco, $PassosTable> {
+  $$PassosTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get ordem =>
+      $composableBuilder(column: $table.ordem, builder: (column) => column);
+
+  GeneratedColumn<bool> get opcional =>
+      $composableBuilder(column: $table.opcional, builder: (column) => column);
+
+  $$EtapasTableAnnotationComposer get etapaId {
+    final $$EtapasTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.etapaId,
+      referencedTable: $db.etapas,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$EtapasTableAnnotationComposer(
+            $db: $db,
+            $table: $db.etapas,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$ItensTableAnnotationComposer get itemId {
+    final $$ItensTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.itemId,
+      referencedTable: $db.itens,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ItensTableAnnotationComposer(
+            $db: $db,
+            $table: $db.itens,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PassosTableTableManager
+    extends
+        RootTableManager<
+          _$Banco,
+          $PassosTable,
+          LinhaPasso,
+          $$PassosTableFilterComposer,
+          $$PassosTableOrderingComposer,
+          $$PassosTableAnnotationComposer,
+          $$PassosTableCreateCompanionBuilder,
+          $$PassosTableUpdateCompanionBuilder,
+          (LinhaPasso, $$PassosTableReferences),
+          LinhaPasso,
+          PrefetchHooks Function({bool etapaId, bool itemId})
+        > {
+  $$PassosTableTableManager(_$Banco db, $PassosTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PassosTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PassosTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PassosTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> etapaId = const Value.absent(),
+                Value<int> itemId = const Value.absent(),
+                Value<int> ordem = const Value.absent(),
+                Value<bool> opcional = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PassosCompanion(
+                etapaId: etapaId,
+                itemId: itemId,
+                ordem: ordem,
+                opcional: opcional,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required int etapaId,
+                required int itemId,
+                required int ordem,
+                Value<bool> opcional = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PassosCompanion.insert(
+                etapaId: etapaId,
+                itemId: itemId,
+                ordem: ordem,
+                opcional: opcional,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$PassosTable, LinhaPasso>(table),
+                  $$PassosTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({etapaId = false, itemId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (etapaId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.etapaId,
+                        referencedTable: $$PassosTableReferences._etapaIdTable(
+                          db,
+                        ),
+                        referencedColumn: $$PassosTableReferences
+                            ._etapaIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+                    if (itemId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.itemId,
+                        referencedTable: $$PassosTableReferences._itemIdTable(
+                          db,
+                        ),
+                        referencedColumn: $$PassosTableReferences
+                            ._itemIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$PassosTableProcessedTableManager =
+    ProcessedTableManager<
+      _$Banco,
+      $PassosTable,
+      LinhaPasso,
+      $$PassosTableFilterComposer,
+      $$PassosTableOrderingComposer,
+      $$PassosTableAnnotationComposer,
+      $$PassosTableCreateCompanionBuilder,
+      $$PassosTableUpdateCompanionBuilder,
+      (LinhaPasso, $$PassosTableReferences),
+      LinhaPasso,
+      PrefetchHooks Function({bool etapaId, bool itemId})
+    >;
 
 class $BancoManager {
   final _$Banco _db;
@@ -2261,4 +3893,8 @@ class $BancoManager {
       $$ItensTableTableManager(_db, _db.itens);
   $$ArestasTableTableManager get arestas =>
       $$ArestasTableTableManager(_db, _db.arestas);
+  $$EtapasTableTableManager get etapas =>
+      $$EtapasTableTableManager(_db, _db.etapas);
+  $$PassosTableTableManager get passos =>
+      $$PassosTableTableManager(_db, _db.passos);
 }

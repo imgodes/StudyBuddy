@@ -41,6 +41,16 @@ Estados derivados do grafo:
 - **Bloqueado:** algum requisito ainda não foi concluído.
 - **Disponível:** todos os requisitos concluídos e ainda não iniciado.
 
+### Sequência de estudos
+
+Livros e cursos são criados como fontes normais. A sequência, opcional, diz em que ordem estudá-los dentro do objetivo: **etapas** com **passos**, e cada passo aponta para um item de qualquer fonte.
+
+- É só uma ordem sugerida: não bloqueia nada. Para bloquear, use requisito.
+- O passo não tem status próprio. Concluir na sequência conclui na fonte, e o contrário também.
+- Passo opcional não conta na etapa nem é sugerido, mas continua contando no progresso da fonte.
+- Com sequência, a Semana mostra "Próximos passos": até três por objetivo, com a etapa de cada um. Se nenhum puder ser feito agora, as sugestões voltam a vir das fontes.
+- O mesmo item pode estar em duas etapas (reler é legítimo), com aviso. Na mesma etapa, um item e algo dentro dele não entram juntos, porque contariam o mesmo estudo duas vezes.
+
 ## 5. Regras de comportamento
 
 **Tempo por semana, não por data.** O usuário escolhe os temas da semana e, opcionalmente, um ou mais dias da semana para cada item; o item aparece em cada dia escolhido e conta uma vez na capacidade. Não existem prazos em data.
@@ -63,7 +73,7 @@ Estados derivados do grafo:
 
 Protótipos no canvas: https://claude.ai/artifact/A2j7m5ccazBPwMNNBPonGS
 
-- **Semana:** dias de segunda a domingo com poucos itens, medidor de capacidade, "Retomar quando quiser" e "Disponível agora" (itens com requisitos cumpridos).
+- **Semana:** dias de segunda a domingo com poucos itens, medidor de capacidade, "Retomar quando quiser" e "Disponível agora" (itens com requisitos cumpridos). "Planejar semana" reúne itens, dias, capacidade e busca em todo o roadmap.
 - **Roadmap:** trilhas por campo (Lowlevel, Forense, Pentest), setas de requisito, linhas tracejadas de relacionado e botão "Novo campo de estudo". Estados escritos em texto e sem vermelho.
 - **Objetivo:** fontes com tipo, módulos e microtasks, botões para adicionar fonte por tipo, requisitos da fonte e explicação dos níveis de detalhe.
 
@@ -96,6 +106,7 @@ Sequências de dias, XP, conquistas, notificações de atraso, estimativas de te
 **Modelo de dados (esboço):**
 - `item`: id, parent_id, nivel (objetivo, fonte, modulo, microtask), tipo_fonte (curso, livro, artigo, projeto, só para fontes), titulo, status, semana_planejada (ano e semana ISO, pode ser nula), dia_semana (opcional), nota, links, ultima_atividade, concluido_em.
 - `aresta`: origem, destino, tipo (requisito ou relacionado). Ciclos validados só para requisito.
+- `etapa`: objetivo, título, nota e ordem. `passo`: etapa, item, ordem e se é opcional.
 - `entrada`: caixa de entrada da captura rápida, com texto e data, antes de virar item.
 - Uma linha ao concluir (futuro): texto ligado ao item concluído.
 

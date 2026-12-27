@@ -51,6 +51,31 @@ class Arestas extends Table {
   Set<Column<Object>> get primaryKey => {origem, destino, tipo};
 }
 
+/// Etapa da sequência de estudos de um objetivo.
+@DataClassName('LinhaEtapa')
+class Etapas extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get objetivoId =>
+      integer().references(Itens, #id, onDelete: KeyAction.cascade)();
+  TextColumn get titulo => text()();
+  TextColumn get nota => text().nullable()();
+  IntColumn get ordem => integer().withDefault(const Constant(0))();
+}
+
+/// Item estudado numa etapa, na posição [ordem].
+@DataClassName('LinhaPasso')
+class Passos extends Table {
+  IntColumn get etapaId =>
+      integer().references(Etapas, #id, onDelete: KeyAction.cascade)();
+  IntColumn get itemId =>
+      integer().references(Itens, #id, onDelete: KeyAction.cascade)();
+  IntColumn get ordem => integer()();
+  BoolColumn get opcional => boolean().withDefault(const Constant(false))();
+
+  @override
+  Set<Column<Object>> get primaryKey => {etapaId, itemId};
+}
+
 class ListaDeTextos extends TypeConverter<List<String>, String> {
   const ListaDeTextos();
 
@@ -77,7 +102,7 @@ class ListaDeDias extends TypeConverter<List<DiaSemana>, String> {
   String toSql(List<DiaSemana> value) => value.map((d) => d.name).join(',');
 }
 
-@DriftDatabase(tables: [Itens, Arestas])
+@DriftDatabase(tables: [Itens, Arestas, Etapas, Passos])
 class Banco extends _$Banco {
   /// [aoCriar] roda uma única vez, quando o arquivo do banco nasce.
   Banco(super.executor, {this.aoCriar});
@@ -85,10 +110,17 @@ class Banco extends _$Banco {
   final Future<void> Function(Banco banco)? aoCriar;
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
+    onUpgrade: (m, de, para) async {
+      // 2: sequência de estudos. Só acrescenta tabelas.
+      if (de < 2) {
+        await m.createTable(etapas);
+        await m.createTable(passos);
+      }
+    },
     beforeOpen: (detalhes) async {
       await customStatement('PRAGMA foreign_keys = ON');
       if (detalhes.wasCreated) await aoCriar?.call(this);

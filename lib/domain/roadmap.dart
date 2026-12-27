@@ -1,6 +1,7 @@
 import 'aresta.dart';
 import 'ciclo.dart';
 import 'item.dart';
+import 'sequencia.dart';
 
 /// Estado mostrado ao usuário, derivado do status e dos requisitos.
 enum Estado {
@@ -19,6 +20,7 @@ class Roadmap {
   Roadmap({
     Iterable<Item> itens = const [],
     Iterable<Aresta> arestas = const [],
+    Iterable<Etapa> etapas = const [],
   }) : arestas = Set.unmodifiable(arestas) {
     for (final item in itens) {
       if (_itens.containsKey(item.id)) {
@@ -51,11 +53,33 @@ class Roadmap {
     if (temCicloDeRequisitos(_itens.values, this.arestas)) {
       throw ArgumentError('Os requisitos formam um ciclo.');
     }
+    for (final etapa in etapas) {
+      if (_itens[etapa.objetivoId]?.nivel != Nivel.objetivo) {
+        throw ArgumentError('A etapa "${etapa.titulo}" não tem objetivo.');
+      }
+      for (final passo in etapa.passos) {
+        if (!_itens.containsKey(passo.itemId) ||
+            ancestrais(passo.itemId).firstOrNull?.id != etapa.objetivoId) {
+          throw ArgumentError(
+            'A etapa "${etapa.titulo}" aponta para fora do objetivo.',
+          );
+        }
+      }
+      (_etapas[etapa.objetivoId] ??= []).add(etapa);
+    }
+    for (final lista in _etapas.values) {
+      lista.sort(
+        (a, b) => a.ordem != b.ordem
+            ? a.ordem.compareTo(b.ordem)
+            : a.id.compareTo(b.id),
+      );
+    }
   }
 
   final Set<Aresta> arestas;
   final Map<int, Item> _itens = {};
   final Map<int, List<Item>> _filhos = {};
+  final Map<int, List<Etapa>> _etapas = {};
 
   static int _porOrdem(Item a, Item b) =>
       a.ordem != b.ordem ? a.ordem.compareTo(b.ordem) : a.id.compareTo(b.id);
@@ -163,6 +187,49 @@ class Roadmap {
     null,
     (atual, data) => atual == null || data.isAfter(atual) ? data : atual,
   );
+
+  // Sequência de estudos
+
+  /// Etapas do objetivo, na ordem de estudo. Vazia: a pessoa não usa sequência.
+  List<Etapa> etapasDe(int objetivoId) =>
+      List.unmodifiable(_etapas[objetivoId] ?? const []);
+
+  Etapa etapa(int id) =>
+      _etapas.values.expand((lista) => lista).singleWhere((e) => e.id == id);
+
+  /// Para textos como "3 de 17". Passos opcionais não contam.
+  ({int concluidos, int total}) contagemDaEtapa(Etapa etapa) {
+    final contam = etapa.passos.where((p) => !p.opcional);
+    return (
+      concluidos: contam
+          .where((p) => status(p.itemId) == Status.concluido)
+          .length,
+      total: contam.length,
+    );
+  }
+
+  /// A primeira etapa em que o item é um passo obrigatório.
+  Etapa? etapaDoPasso(int objetivoId, int itemId) =>
+      etapasDe(objetivoId)
+          .where((e) => e.passos.any((p) => p.itemId == itemId && !p.opcional))
+          .firstOrNull;
+
+  /// Se um dos itens está dentro do outro. Os dois na mesma etapa contariam o
+  /// mesmo estudo duas vezes.
+  bool umContemOOutro(int a, int b) =>
+      ancestrais(a).any((i) => i.id == b) ||
+      ancestrais(b).any((i) => i.id == a);
+
+  /// O que falta na sequência, na ordem, sem repetir e sem os opcionais.
+  List<Item> passosPendentes(int objetivoId) => [
+    for (final id in {
+      for (final etapa in etapasDe(objetivoId))
+        for (final passo in etapa.passos)
+          if (!passo.opcional && status(passo.itemId) != Status.concluido)
+            passo.itemId,
+    })
+      item(id),
+  ];
 
   // Requisitos e relacionados
 

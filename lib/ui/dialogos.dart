@@ -48,7 +48,7 @@ class _EscolherDiasState extends State<_EscolherDias> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: Text('Planejar ${widget.item.titulo}'),
+    title: Text('Quando estudar ${widget.item.titulo}?'),
     content: SizedBox(
       width: 420,
       child: Column(
@@ -90,7 +90,7 @@ class _EscolherDiasState extends State<_EscolherDias> {
       ),
       FilledButton(
         onPressed: () => Navigator.pop(context, _dias),
-        child: const Text('Planejar'),
+        child: const Text('Salvar'),
       ),
     ],
   );
@@ -199,6 +199,52 @@ Future<void> escolherFonte(
   );
 }
 
+/// Status, progresso e semana do item, conforme o que dá para mudar agora.
+/// [semana] é a usada ao planejar, ou nula se ela já passou.
+List<PopupMenuEntry<VoidCallback>> opcoesDeEstudo(
+  BuildContext context,
+  WidgetRef ref,
+  Item item,
+  Roadmap roadmap,
+  SemanaIso? semana,
+) {
+  final acoes = ref.read(acoesProvider);
+  final temFilhos = roadmap.filhos(item.id).isNotEmpty;
+  final atual = roadmap.status(item.id);
+  // Com filhos, o status vem deles: só dá para pausar e retomar.
+  final opcoes = !temFilhos
+      ? Status.values.where((s) => s != atual)
+      : switch (atual) {
+          Status.concluido => const <Status>[],
+          Status.emPausa => const [Status.emAndamento],
+          _ => const [Status.emPausa],
+        };
+  return [
+    for (final status in opcoes)
+      PopupMenuItem(
+        value: () => acoes.marcarStatus(item.id, status),
+        child: Text('Marcar como ${status.rotulo.toLowerCase()}'),
+      ),
+    if (!temFilhos && atual != Status.concluido)
+      PopupMenuItem(
+        value: () => informarProgresso(context, ref, item),
+        child: const Text('Informar progresso'),
+      ),
+    if (semana case final semana? when atual != Status.concluido)
+      PopupMenuItem(
+        value: () => planejarItem(context, ref, item, semana),
+        child: Text(
+          item.semanaPlanejada == null ? 'Adicionar à semana' : 'Escolher dias',
+        ),
+      ),
+    if (item.semanaPlanejada != null)
+      PopupMenuItem(
+        value: () => acoes.devolverAoRoadmap(item.id),
+        child: const Text('Tirar da semana'),
+      ),
+  ];
+}
+
 /// Etiqueta de estado que abre o que dá para fazer com o item.
 class MenuDoItem extends ConsumerWidget {
   const MenuDoItem({
@@ -218,68 +264,18 @@ class MenuDoItem extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final acoes = ref.read(acoesProvider);
-    final temFilhos = roadmap.filhos(item.id).isNotEmpty;
-    final atual = roadmap.status(item.id);
-    // Com filhos, o status vem deles: só dá para pausar e retomar.
-    final opcoes = !temFilhos
-        ? Status.values.where((s) => s != atual)
-        : switch (atual) {
-            Status.concluido => const <Status>[],
-            Status.emPausa => const [Status.emAndamento],
-            _ => const [Status.emPausa],
-          };
     return PopupMenuButton<VoidCallback>(
       tooltip: 'Opções de ${item.titulo}',
       color: Cores.cartao,
       onSelected: (acao) => acao(),
       itemBuilder: (_) => [
-        for (final status in opcoes)
-          PopupMenuItem(
-            value: () => acoes.marcarStatus(item.id, status),
-            child: Text('Marcar como ${status.rotulo.toLowerCase()}'),
-          ),
-        if (!temFilhos && atual != Status.concluido)
-          PopupMenuItem(
-            value: () => informarProgresso(context, ref, item),
-            child: const Text('Informar progresso'),
-          ),
-        if (semana case final semana? when atual != Status.concluido)
-          PopupMenuItem(
-            value: () => planejarItem(context, ref, item, semana),
-            child: const Text('Planejar para a semana'),
-          ),
-        if (item.semanaPlanejada != null)
-          PopupMenuItem(
-            value: () => acoes.devolverAoRoadmap(item.id),
-            child: const Text('Devolver ao roadmap'),
-          ),
+        ...opcoesDeEstudo(context, ref, item, roadmap, semana),
         const PopupMenuDivider(),
         ...opcoesDeEdicao(context, ref, item, roadmap),
       ],
       child: etiqueta,
     );
   }
-}
-
-/// Linha com um item e o botão que o traz para a semana.
-class LinhaAdicionar extends ConsumerWidget {
-  const LinhaAdicionar(this.item, {super.key, required this.semana});
-
-  final Item item;
-  final SemanaIso semana;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) => Row(
-    spacing: 12,
-    children: [
-      Expanded(child: Text(item.titulo)),
-      OutlinedButton(
-        onPressed: () => ref.read(acoesProvider).planejar(item.id, semana),
-        child: const Text('Adicionar'),
-      ),
-    ],
-  );
 }
 
 /// Pausa com o progresso guardado e o botão para trazer de volta.

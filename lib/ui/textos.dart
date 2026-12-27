@@ -59,6 +59,19 @@ String caminho(Roadmap roadmap, Item item) => [
   ?item.tipoFonte?.rotulo,
 ].join(' › ');
 
+/// O caminho sem o objetivo: "K&R" para um capítulo, "Livro" para o livro.
+String origem(Roadmap roadmap, Item item) => [
+  ...roadmap.ancestrais(item.id).skip(1).map((i) => i.titulo),
+  ?item.tipoFonte?.rotulo,
+].join(' › ');
+
+/// "Bloco 1 · K&R" para um passo da sequência, ou o caminho inteiro.
+String origemDaSugestao(Roadmap roadmap, Sugestao sugestao) =>
+    switch (sugestao.etapa) {
+      final etapa? => '${etapa.titulo} · ${origem(roadmap, sugestao.item)}',
+      null => caminho(roadmap, sugestao.item),
+    };
+
 /// "Não iniciado" no lugar de "Disponível", para o que já foi escolhido.
 String textoDoEstado(Estado estado) =>
     estado == Estado.disponivel ? Status.naoIniciado.rotulo : estado.rotulo;

@@ -74,7 +74,7 @@ void main() {
       expect(p.retomar.single.titulo, 'Memória');
       expect(p.semanasParado(p.retomar.single.id), 6);
       expect(
-        p.disponiveis.map((i) => i.titulo),
+        p.sugestoes.map((s) => s.item.titulo),
         containsAll([
           'Redes: sub-redes avançadas',
           'Módulo 6: structs e memória',

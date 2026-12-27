@@ -174,7 +174,7 @@ void main() {
   });
 
   group('disponível agora', () {
-    List<int> ids(Planejamento p) => [for (final i in p.disponiveis) i.id];
+    List<int> ids(Planejamento p) => [for (final s in p.sugestoes) s.item.id];
 
     test(
       'fonte não iniciada, ou o próximo módulo da que está em andamento',

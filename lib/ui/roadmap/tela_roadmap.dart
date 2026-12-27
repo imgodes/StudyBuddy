@@ -440,7 +440,7 @@ class _Detalhe extends ConsumerWidget {
                 ? null
                 : () => planejarItem(context, ref, item, planejamento.atual),
             child: Text(
-              naSemana ? 'Já está nesta semana' : 'Planejar para esta semana',
+              naSemana ? 'Já está nesta semana' : 'Adicionar à semana',
             ),
           ),
       ],
@@ -584,9 +584,7 @@ class _DetalheLateral extends ConsumerWidget {
                             planejamento.atual,
                           ),
                     child: Text(
-                      naSemana
-                          ? 'Já está nesta semana'
-                          : 'Planejar para esta semana',
+                      naSemana ? 'Já está nesta semana' : 'Adicionar à semana',
                     ),
                   ),
                 OutlinedButton(

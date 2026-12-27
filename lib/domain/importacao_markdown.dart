@@ -1,6 +1,7 @@
 import 'aresta.dart';
 import 'item.dart';
 import 'roadmap.dart';
+import 'sequencia.dart';
 
 /// Um item lido do Markdown, ainda sem id.
 final class ItemImportado {
@@ -16,6 +17,9 @@ final class ItemImportado {
   final List<ItemImportado> filhos = [];
   final List<String> links = [];
   final List<LigacaoImportada> ligacoes = [];
+
+  /// Só nos objetivos.
+  final List<EtapaImportada> etapas = [];
   final List<String> _linhasDaNota = [];
 
   /// As linhas "> " logo abaixo do item, juntas.
@@ -23,6 +27,29 @@ final class ItemImportado {
     final texto = _linhasDaNota.join('\n').trim();
     return texto.isEmpty ? null : texto;
   }
+}
+
+/// Uma etapa da sequência: "## Título" e as linhas numeradas abaixo dela.
+final class EtapaImportada {
+  EtapaImportada(this.titulo, this.linha);
+
+  final String titulo;
+  final int linha;
+  final List<PassoImportado> passos = [];
+  final List<String> _linhasDaNota = [];
+
+  String? get nota {
+    final texto = _linhasDaNota.join('\n').trim();
+    return texto.isEmpty ? null : texto;
+  }
+}
+
+/// "1. K&R > Capítulo 1", com o caminho a partir da fonte.
+final class PassoImportado {
+  const PassoImportado(this.texto, this.linha);
+
+  final String texto;
+  final int linha;
 }
 
 /// Uma linha "requer:" ou "relacionado:" abaixo de um item.
@@ -82,6 +109,19 @@ final class LeituraMarkdown {
 /// O caminho vai do objetivo até o item ligado, separado por ">"; um ">"
 /// dentro de um título é escrito "\>".
 ///
+/// "##" abre uma etapa da sequência de estudos do objetivo. Cada linha
+/// numerada é um passo, com o caminho a partir da fonte:
+///
+/// ```markdown
+/// ## Bloco 1: Introdução
+/// > Uma linha da nota
+/// 1. Curso de C > O que é o curso
+/// 2. K&R > Capítulo 1
+/// 3. Manual de C > Capítulo 1 (opcional)
+/// ```
+///
+/// O número em si não importa: vale a ordem das linhas.
+///
 /// O resto do arquivo é ignorado, e o que não se encaixa vira aviso.
 LeituraMarkdown lerMarkdown(String texto) {
   final linhas = texto.replaceAll('\r\n', '\n').split('\n');
@@ -93,22 +133,43 @@ LeituraMarkdown lerMarkdown(String texto) {
   // Quem recebe as linhas de detalhe. Nulo depois de um item recusado, para
   // os detalhes dele não irem parar no item anterior.
   ItemImportado? ultimo;
+  // Recebe os passos, e as notas enquanto não vier um item.
+  EtapaImportada? etapa;
+  var notaDaEtapa = false;
 
   for (final (i, linha) in linhas.indexed) {
     void avisar(String mensagem) {
       avisos.add(AvisoDeImportacao(i + 1, mensagem));
       ultimo = null;
+      notaDaEtapa = false;
     }
 
     if (_titulo.firstMatch(linha) case final m?) {
       final hashes = m.group(1)!;
       final titulo = (m.group(2) ?? '').trim();
-      if (hashes.length > 1) {
-        avisar('"$hashes" foi ignorado: use "#" para um objetivo.');
+      if (hashes.length > 2) {
+        avisar(
+          '"$hashes" foi ignorado: use "#" para um objetivo e "##" para uma '
+          'etapa.',
+        );
+      } else if (hashes.length == 2) {
+        etapa = null;
+        final objetivo = abertos[0];
+        if (objetivo == null) {
+          avisar('Etapa antes de qualquer objetivo ("#").');
+        } else if (titulo.isEmpty) {
+          avisar('Etapa sem título.');
+        } else {
+          objetivo.etapas.add(etapa = EtapaImportada(titulo, i + 1));
+          ultimo = null;
+          notaDaEtapa = true;
+        }
       } else if (titulo.isEmpty) {
         avisar('Objetivo sem título.');
       } else {
         final objetivo = ultimo = ItemImportado(titulo);
+        etapa = null;
+        notaDaEtapa = false;
         objetivos.add(objetivo);
         abertos
           ..[0] = objetivo
@@ -119,7 +180,14 @@ LeituraMarkdown lerMarkdown(String texto) {
     }
 
     if (_linhaDeNota.firstMatch(linha) case final n?) {
-      ultimo?._linhasDaNota.add(n.group(1)!.trimRight());
+      (notaDaEtapa ? etapa?._linhasDaNota : ultimo?._linhasDaNota)?.add(
+        n.group(1)!.trimRight(),
+      );
+      continue;
+    }
+
+    if (_passo.firstMatch(linha) case final p? when etapa != null) {
+      etapa.passos.add(PassoImportado(p.group(1)!.trim(), i + 1));
       continue;
     }
 
@@ -192,6 +260,7 @@ LeituraMarkdown lerMarkdown(String texto) {
       avisar('Item sem título.');
       continue;
     }
+    notaDaEtapa = false;
     final item = ultimo = ItemImportado(
       titulo,
       tipo: tipo,
@@ -203,6 +272,18 @@ LeituraMarkdown lerMarkdown(String texto) {
     }
     if (nivel + 1 < abertos.length) abertos[nivel + 1] = item;
   }
+  for (final objetivo in objetivos) {
+    for (final vazia in objetivo.etapas.where((e) => e.passos.isEmpty)) {
+      avisos.add(
+        AvisoDeImportacao(
+          vazia.linha,
+          'Etapa "${vazia.titulo}" sem passos ("1. Fonte > Módulo").',
+        ),
+      );
+    }
+    objetivo.etapas.removeWhere((e) => e.passos.isEmpty);
+  }
+  avisos.sort((a, b) => a.linha.compareTo(b.linha));
   return LeituraMarkdown(objetivos, avisos);
 }
 
@@ -210,6 +291,15 @@ final _titulo = RegExp(r'^(#{1,6})(?:\s+(.*))?$');
 final _marcador = RegExp(r'^([ \t]*)[-*+]\s+(?:\[([ xX])\]\s+)?(.*)$');
 final _tipoNoFim = RegExp(r'\[([^\[\]]+)\]\s*$');
 final _linhaDeNota = RegExp(r'^\s*>\s?(.*)$');
+bool _umContemOOutro(List<String> a, List<String> b) {
+  for (var i = 0; i < a.length && i < b.length; i++) {
+    if (a[i] != b[i]) return false;
+  }
+  return true;
+}
+
+final _passo = RegExp(r'^\s*\d+[.)]\s+(\S.*)$');
+final _opcional = RegExp(r'\s*\(opcional\)\s*$', caseSensitive: false);
 final _detalhe = RegExp(
   r'^\s*(link|requer|relacionado)\s*:\s*(\S.*)$',
   caseSensitive: false,
@@ -285,6 +375,24 @@ final class PassoDeImportacao {
 
   /// Índice, na lista de passos, do pai criado nesta importação.
   final int? paiNovo;
+}
+
+/// Uma etapa a criar, ou uma que já existe e ganha passos no fim.
+final class EtapaDoPlano {
+  const EtapaDoPlano({
+    required this.objetivoId,
+    required this.titulo,
+    required this.passos,
+    this.nota,
+    this.existente,
+  });
+
+  /// Como nas ligações, um id negativo aponta um passo da importação.
+  final int objetivoId;
+  final String titulo;
+  final String? nota;
+  final List<Passo> passos;
+  final int? existente;
 }
 
 /// O que a importação vai criar, na ordem em que deve ser criado.
@@ -406,12 +514,93 @@ final class PlanoDeImportacao {
     }
 
     leitura.objetivos.forEach(ligar);
+
+    final etapas = <EtapaDoPlano>[];
+    for (final objetivo in leitura.objetivos) {
+      final destino = destinos[objetivo]!;
+      final atuais = {
+        if (destino.existente case final id?)
+          for (final e in roadmap.etapasDe(id)) chaveDeTitulo(e.titulo): e,
+      };
+      // A mesma etapa pode aparecer duas vezes no arquivo.
+      final novas = <String, (EtapaImportada, List<Passo>)>{};
+      final trechos = <String, List<List<String>>>{};
+      for (final lida in objetivo.etapas) {
+        final chave = chaveDeTitulo(lida.titulo);
+        final (_, passos) = novas[chave] ??= (lida, []);
+        final presentes = {
+          ...?atuais[chave]?.passos.map((p) => p.itemId),
+          ...passos.map((p) => p.itemId),
+        };
+        final caminhos = trechos[chave] ??= [
+          for (final p in atuais[chave]?.passos ?? const <Passo>[])
+            [
+              for (final i in [
+                ...roadmap.ancestrais(p.itemId),
+                roadmap.item(p.itemId),
+              ])
+                chaveDeTitulo(i.titulo),
+            ],
+        ];
+        for (final p in lida.passos) {
+          List<String> partes(String texto) => [
+            objetivo.titulo,
+            ..._lerCaminho(texto),
+          ];
+          _Destino? alvo(String texto) => achar(partes(texto));
+          // Um título pode terminar em "(opcional)": tenta como está antes.
+          final direto = alvo(p.texto);
+          final achado = direto ?? alvo(p.texto.replaceFirst(_opcional, ''));
+          if (achado == null) {
+            avisos.add(
+              AvisoDeImportacao(p.linha, '"${p.texto}" não foi encontrado.'),
+            );
+            continue;
+          }
+          final id = idDe(achado);
+          if (presentes.contains(id)) continue;
+          final caminho = [
+            for (final parte in partes(
+              direto != null ? p.texto : p.texto.replaceFirst(_opcional, ''),
+            ))
+              chaveDeTitulo(parte),
+          ];
+          if (caminhos.any((c) => _umContemOOutro(c, caminho))) {
+            avisos.add(
+              AvisoDeImportacao(
+                p.linha,
+                '"${p.texto}" ficou de fora: a etapa já tem algo que o contém '
+                'ou que está dentro dele.',
+              ),
+            );
+            continue;
+          }
+          caminhos.add(caminho);
+          if (presentes.add(id)) {
+            passos.add(Passo(id, opcional: direto == null));
+          }
+        }
+      }
+      for (final MapEntry(key: chave, value: (lida, passos)) in novas.entries) {
+        if (passos.isEmpty) continue;
+        etapas.add(
+          EtapaDoPlano(
+            objetivoId: idDe(destino),
+            titulo: lida.titulo,
+            nota: lida.nota,
+            passos: List.unmodifiable(passos),
+            existente: atuais[chave]?.id,
+          ),
+        );
+      }
+    }
     avisos.sort((a, b) => a.linha.compareTo(b.linha));
 
     return PlanoDeImportacao._(
       List.unmodifiable(passos),
       Map.unmodifiable(porNivel),
       List.unmodifiable(ligacoes),
+      List.unmodifiable(etapas),
       List.unmodifiable(avisos),
     );
   }
@@ -420,6 +609,7 @@ final class PlanoDeImportacao {
     this.passos,
     this.novosPorNivel,
     this.ligacoes,
+    this.etapas,
     this.avisos,
   );
 
@@ -430,10 +620,13 @@ final class PlanoDeImportacao {
   /// segundo, e assim por diante.
   final List<Aresta> ligacoes;
 
-  /// Os da leitura e os das ligações recusadas, pela ordem das linhas.
+  final List<EtapaDoPlano> etapas;
+
+  /// Os da leitura, os das ligações recusadas e os dos passos não encontrados,
+  /// pela ordem das linhas.
   final List<AvisoDeImportacao> avisos;
 
-  bool get vazio => passos.isEmpty && ligacoes.isEmpty;
+  bool get vazio => passos.isEmpty && ligacoes.isEmpty && etapas.isEmpty;
 
   /// O índice do passo a que um id negativo de [ligacoes] se refere.
   static int passoDoId(int id) => -id - 1;
