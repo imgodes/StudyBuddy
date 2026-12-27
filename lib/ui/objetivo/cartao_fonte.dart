@@ -16,13 +16,13 @@ class CartaoFonte extends ConsumerStatefulWidget {
     this.planejamento, {
     super.key,
     required this.selecionada,
-    required this.aoSelecionar,
+    required this.aoAlternar,
   });
 
   final Item fonte;
   final Planejamento planejamento;
   final bool selecionada;
-  final VoidCallback aoSelecionar;
+  final VoidCallback aoAlternar;
 
   @override
   ConsumerState<CartaoFonte> createState() => _CartaoFonteState();
@@ -108,7 +108,7 @@ class _CartaoFonteState extends ConsumerState<CartaoFonte> {
           side: const BorderSide(color: Cores.borda),
         ),
         child: InkWell(
-          onTap: widget.aoSelecionar,
+          onTap: widget.aoAlternar,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
             child: Column(
@@ -123,45 +123,45 @@ class _CartaoFonteState extends ConsumerState<CartaoFonte> {
         ),
       );
     }
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: widget.aoSelecionar,
-      child: Cartao(
-        selecionado: true,
-        filhos: [
-          cabecalho,
-          if (modulos.isNotEmpty)
-            Text(_descricao, style: Textos.suave)
-          else
-            Row(
-              spacing: 12,
-              children: [
-                Expanded(
-                  child: Text(
-                    concluido(fonte) ? '' : _descricao,
-                    style: Textos.suave,
-                  ),
+    // Só o cabeçalho recolhe: um clique perdido nos módulos não fecha nada.
+    return Cartao(
+      selecionado: true,
+      filhos: [
+        Material(
+          type: MaterialType.transparency,
+          child: InkWell(onTap: widget.aoAlternar, child: cabecalho),
+        ),
+        if (modulos.isNotEmpty)
+          Text(_descricao, style: Textos.suave)
+        else
+          Row(
+            spacing: 12,
+            children: [
+              Expanded(
+                child: Text(
+                  concluido(fonte) ? '' : _descricao,
+                  style: Textos.suave,
                 ),
-                adicionar,
-              ],
-            ),
-          if (_NotaELinks.tem(fonte)) _NotaELinks(fonte),
-          // Concluídos ficam recolhidos para não encher a tela.
-          if (prontos > 0)
-            TextButton(
-              onPressed: () =>
-                  setState(() => _mostrarConcluidos = !_mostrarConcluidos),
-              child: Text(
-                '${quantidade(prontos, '$um concluído', '$varios concluídos')}. '
-                '${_mostrarConcluidos ? 'Recolher' : 'Mostrar'}',
               ),
+              adicionar,
+            ],
+          ),
+        if (_NotaELinks.tem(fonte)) _NotaELinks(fonte),
+        // Concluídos ficam recolhidos para não encher a tela.
+        if (prontos > 0)
+          TextButton(
+            onPressed: () =>
+                setState(() => _mostrarConcluidos = !_mostrarConcluidos),
+            child: Text(
+              '${quantidade(prontos, '$um concluído', '$varios concluídos')}. '
+              '${_mostrarConcluidos ? 'Recolher' : 'Mostrar'}',
             ),
-          for (final modulo in modulos)
-            if (_mostrarConcluidos || !concluido(modulo))
-              _Modulo(modulo, widget.planejamento),
-          if (modulos.isNotEmpty) adicionar,
-        ],
-      ),
+          ),
+        for (final modulo in modulos)
+          if (_mostrarConcluidos || !concluido(modulo))
+            _Modulo(modulo, widget.planejamento),
+        if (modulos.isNotEmpty) adicionar,
+      ],
     );
   }
 }

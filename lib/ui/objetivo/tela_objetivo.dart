@@ -28,7 +28,14 @@ class TelaObjetivo extends ConsumerStatefulWidget {
 }
 
 class _TelaObjetivoState extends ConsumerState<TelaObjetivo> {
+  /// Fonte aberta. Sem escolha, a que está em andamento ou a primeira.
   late int? _selecionada = widget.fonteInicial;
+  late bool _escolheu = widget.fonteInicial != null;
+
+  void _selecionar(int? id) => setState(() {
+    _selecionada = id;
+    _escolheu = true;
+  });
   final _chaveInicial = GlobalKey();
 
   /// Quem já montou uma sequência começa por ela.
@@ -49,7 +56,7 @@ class _TelaObjetivoState extends ConsumerState<TelaObjetivo> {
   Future<void> _adicionar(TipoFonte tipo) async {
     final fonte = await criarFonte(context, ref, widget.id, tipo: tipo);
     if (fonte == null) return;
-    if (mounted) setState(() => _selecionada = fonte.id);
+    if (mounted) _selecionar(fonte.id);
   }
 
   @override
@@ -58,12 +65,12 @@ class _TelaObjetivoState extends ConsumerState<TelaObjetivo> {
     final roadmap = p.roadmap;
     final objetivo = roadmap.item(widget.id);
     final fontes = roadmap.filhos(widget.id);
-    final selecionada =
-        fontes.where((f) => f.id == _selecionada).firstOrNull ??
-        fontes
-            .where((f) => roadmap.estado(f.id) == Estado.emAndamento)
-            .firstOrNull ??
-        fontes.firstOrNull;
+    final selecionada = _escolheu
+        ? fontes.where((f) => f.id == _selecionada).firstOrNull
+        : fontes
+                  .where((f) => roadmap.estado(f.id) == Estado.emAndamento)
+                  .firstOrNull ??
+              fontes.firstOrNull;
     final progresso = roadmap.progresso(widget.id);
     final navegacao = ref.read(navegacaoProvider.notifier);
     return Pagina(
@@ -135,8 +142,9 @@ class _TelaObjetivoState extends ConsumerState<TelaObjetivo> {
                       fonte,
                       p,
                       selecionada: fonte.id == selecionada?.id,
-                      aoSelecionar: () =>
-                          setState(() => _selecionada = fonte.id),
+                      aoAlternar: () => _selecionar(
+                        fonte.id == selecionada?.id ? null : fonte.id,
+                      ),
                     ),
                   ),
                 _AdicionarFonte(aoEscolher: _adicionar),

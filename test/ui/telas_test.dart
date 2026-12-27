@@ -191,6 +191,27 @@ void main() {
     });
   });
 
+  telas('clicar no cabeçalho da fonte abre e recolhe', (app) async {
+    await app.clicarEm('Objetivos');
+    await app.clicarEm('Lowlevel');
+    // Uma fonte já vem aberta; o botão de adicionar só existe nela.
+    final aberta = find.textContaining('Adicionar módulo');
+    final recolher = find.byIcon(Icons.expand_less);
+    expect(aberta, findsOneWidget);
+
+    await app.clicar(recolher);
+    expect(recolher, findsNothing);
+    expect(aberta, findsNothing);
+
+    await app.clicarEm('Ponteiros em C');
+    expect(recolher, findsOneWidget);
+    expect(aberta, findsOneWidget);
+    await app.clicarEm('Requisitos de Ponteiros em C');
+    expect(recolher, findsOneWidget);
+    await app.clicar(find.text('Ponteiros em C').first);
+    expect(recolher, findsNothing);
+  });
+
   group('Roadmap', () {
     telas('mostra as trilhas com todas as fontes e estados em texto', (
       app,
